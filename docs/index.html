@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Erin na ostrovech · Asterion</title>
+<meta name="description" content="Projdi se Erinem na konci roku 848. Od Přístavního trhu pod arkády Siaronova chrámu, pěšky i na vodě. Pracovní 3D rekonstrukce pro autory Asterionu.">
+<meta property="og:image" content="https://richtrad.github.io/asterion-erin-3d/dilo/oblouk.jpg">
+<meta name="theme-color" content="#0e1b25">
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:2.5rem}body{margin:0;color:#e4e6df;background:#0e1b25;font:16px/1.6 system-ui,Arial,sans-serif}
+a{color:inherit;text-underline-offset:.35em;text-decoration-color:#c99564}a:focus-visible,summary:focus-visible{outline:2px solid #ffc778;outline-offset:6px}
+nav,.band{display:flex;align-items:center;justify-content:space-between;gap:2rem}nav{width:min(89%,1450px);margin:0 auto;padding:22px 0}
+nav a,.label,.tag,.path{font:600 .76rem/1.45 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.14em;text-decoration:none}
+nav a:hover,.more:hover,.walk:hover .path{color:#ffca87}
+.wordmark{display:flex;align-items:center;gap:15px;letter-spacing:.25em;font-family:Georgia,serif;font-size:.95rem;color:#ffe1b3}
+.wordmark svg{width:37px;height:37px}.links{display:flex;gap:clamp(15px,3vw,49px)}
+.hero{display:grid;align-items:end;min-height:clamp(570px,75svh,920px);position:relative;isolation:isolate;border-bottom:1px solid #826142}
+.hero img,.hero:before{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3;object-position:55% 52%}
+.hero:before{content:"";z-index:-2;background:linear-gradient(90deg,rgba(6,16,24,.87),rgba(7,15,20,.50) 34%,transparent 77%),linear-gradient(0deg,#0b1720df,transparent 58%)}
+.hero-inner,main,footer{width:min(89%,1450px);margin:0 auto}.hero-inner{padding:80px 0 clamp(56px,8vh,118px)}
+.label,.tag{color:#e6b778}.hero .label{display:flex;align-items:center;gap:14px}.hero .label:before{content:"";height:1px;width:50px;background:#d1a26d}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:#fff4df;font-weight:400;line-height:1.04;margin:0;text-wrap:balance}
+h1{font-size:clamp(5.2rem,10vw,10rem);letter-spacing:-.045em;margin:.19em 0 .11em}h1 i{font-size:.53em;letter-spacing:-.04em}
+.lead{max-width:37ch;font:400 clamp(1.13rem,1.8vw,1.5rem)/1.44 Georgia,serif;color:#f7ecdb;margin:1.3rem 0 2.2rem;text-shadow:0 2px 6px #0007}
+.actions{display:flex;flex-flow:row wrap;gap:14px}.btn{display:flex;align-items:center;justify-content:space-between;gap:2.8rem;padding:15px 20px;line-height:1.5;font-weight:600;background:#162736b5;border:1px solid #d5cfba9c;text-decoration:none;color:#f7ead6;transition:background .22s}
+.btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6}.btn:hover{background:#395163}.main{background:#f1c182;color:#302216;border-color:transparent}.main:hover{background:#ffda9d}
+.note{font-size:.86rem;color:#b9c9cd;max-width:70ch;margin:1.15rem 0 0}.hero .note{color:#dbd9d4}.section{padding:clamp(50px,7vw,100px) 0}
+h2{font-size:clamp(2.35rem,4.7vw,4.6rem);letter-spacing:-.035em;margin:.3em 0}.intro{max-width:53ch;color:#becdd0;margin:0 0 1.5rem}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2vw;margin-top:2rem}.walk{text-decoration:none;display:block}
+.crop{aspect-ratio:1.49;overflow:hidden;background:#192d39}.crop img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s}.walk:hover img{transform:scale(1.04)}
+.path{display:flex;align-items:center;justify-content:space-between;color:#dbaf72;font-size:.71rem;margin:20px 0 9px}.path span{font-size:1.4rem;line-height:1}
+h3{font-size:clamp(1.7rem,2.4vw,2.6rem)}.walk p{color:#c3d0d2;margin:.84rem 0}
+.cut{border-top:1px solid #415361}.split{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(30px,5vw,110px);align-items:center}
+.split img{display:block;width:100%;height:auto}.copy p,.guide{color:#c0ced1}.copy .actions{margin-top:24px}.copy .btn{gap:1.3rem}
+.guide{display:grid;grid-template-columns:1fr 1fr;gap:0 5vw}details{padding:1.3rem 0;border-top:1px solid #46515b}summary{cursor:pointer;color:#f7ead6;font:1.4rem/1.3 Georgia,serif}summary::marker{color:#d8aa70}
+kbd{font:600 .9rem system-ui;display:inline-block;padding:.1em .45em;margin:.15em .05em;border:1px solid #536470;border-radius:4px;color:#fff4e3;background:#213444}
+footer{padding:2rem 0 3rem;color:#b5c3c6;font-size:.89rem}footer .band{flex-wrap:wrap;gap:1rem}
+@media(max-width:850px){.hero:before{background:linear-gradient(0deg,#07141df7,#07141d6a 80%)}.hero img{object-position:47% center}.grid,.split,.guide{grid-template-columns:1fr}.grid{gap:1.9rem}.links a:nth-child(2){display:none}.links{gap:1.3rem}.wordmark{font-size:.79rem;letter-spacing:.17em;gap:8px}.wordmark svg{width:29px;height:29px}nav{gap:1rem}nav a{font-size:.68rem;letter-spacing:.08em}h1{font-size:clamp(4.5rem,15.2vw,7.5rem)}.section{padding:43px 0}.grid{margin-top:1.9rem}h3{font-size:2rem}}
+@media(max-width:510px){.links a:first-child{display:none}.hero-inner{padding:9rem 0 2.85rem}.actions{gap:.7rem}.btn{width:100%;padding:12px 16px}.label{font-size:.66rem}.hero .label:before{width:24px}.lead{max-width:30ch;margin-bottom:1.5rem}.hero{min-height:550px}.hero .note{font-size:.77rem}h1 i{font-size:.49em}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style></head>
+<body>
+<nav><a class="wordmark" href="#uvod"><svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="20" cy="20" r="13"/><path d="M20 0L23 17L40 20L23 23L20 40L17 23L0 20L17 17Z M9 9L31 31M31 9L9 31"/></g><circle cx="20" cy="20" r="2" fill="currentColor"/></svg>Asterion</a><div class="links"><a href="#vylety">Zastavení</a><a href="#ovladani">Ovládání</a><a href="#autori">Pro autory</a></div></nav>
+<header id="uvod" class="hero"><img src="dilo/oblouk.jpg" alt="Rozsvícená průčelí na Mořském oblouku" fetchpriority="high"><div class="hero-inner">
+<div class="label">Tara &nbsp; / &nbsp; Zlatá laguna &nbsp; / &nbsp; 848 k. l.</div>
+<h1>Erin <i>na ostrovech</i></h1>
+<p class="lead">Vydej se od Přístavního trhu za zvukem vesel. Až padne tma, zkus se vrátit po světlech Mořského oblouku.</p>
+<div class="actions"><a class="btn main" href="prochazka.html#m1">Vstoupit do města <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19m-8-8 8 8-8 8"/></svg></a>
+<a class="btn" href="prochazka.html#s1">Projít se v noci <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a9 9 0 1 0 11 11A8 8 0 0 1 10 3Z"/></svg></a></div>
+<p class="note">3D procházka načte přibližně 40 MB. Nejlépe funguje na počítači s WebGL 2.</p>
+</div></header>
+<main><section class="section" id="vylety"><div class="label">Na ulici i na vodě</div><h2>Kde chceš začít?</h2>
+<p class="intro">Každý pohled tě zavede do stejného města. Vyber si místo, otevři plán klávesou M nebo se nech vést některou z 22 pěších tras.</p>
+<div class="grid">
+<a class="walk" href="prochazka.html#s2"><div class="crop"><img src="dilo/trh.jpg" alt="Kánoe a stánky na Vodním trhu"></div><div class="path">Ostrovní město <span>↗</span></div><h3>Vodní trh</h3><p>Propluj mezi loďkami. Za soumraku uvolní prodavači místo hudebníkům a vypravěčům.</p></a>
+<a class="walk" href="prochazka.html#m99d"><div class="crop"><img src="dilo/molo.jpg" alt="Molo u Dragovy plošiny"></div><div class="path">Moymyrovo město <span>↗</span></div><h3>Dragovo molo</h3><p>Z lodi rovnou do zeleného dvora. Tady večer cestu osvětlují olejové lampy a svíčky.</p></a>
+<a class="walk" href="prochazka.html#m111n"><div class="crop"><img src="dilo/nebe.jpg" alt="Hvězdy nad otevřenými arkádami Siaronova chrámu"></div><div class="path">Větrný ostrov <span>↗</span></div><h3>Siaronův chrám</h3><p>Zvedni hlavu. Nad třemi řadami arkád už je jen nebe. Klávesou Z zapneš zvonkohru.</p></a>
+</div></section>
+<section class="section cut split" id="autori">
+<a href="prochazka.html#v62"><img src="dilo/chram.png" loading="lazy" alt="Erin z východu za Siaronovým chrámem"></a>
+<div class="copy"><div class="label">Pracovní rekonstrukce pro autory</div><h2>Erin ve tvé scéně</h2>
+<p>Prohlédni si město z výšky očí, ověř výhled z mostu nebo si otevři upravitelný model v Blenderu. Jedna jednotka odpovídá metru.</p>
+<p>Vycházíme z konce roku 848 podle <i>Z hlubin zelené a modré</i>. Polohu ostrovů určuje plán Tomáše Zahradníčka. Podobu ulic a staveb doplňují knihy Jana Č. Galety. Tam, kde chybí přesné údaje, pracujeme s odhadem.</p>
+<div class="actions"><a class="btn main" href="https://github.com/richtrad/asterion-erin-3d/releases/latest/download/Erin-848.blend">Model pro Blender ↓</a><a class="btn" href="https://github.com/richtrad/asterion-erin-3d/releases/latest/download/Erin.html">Offline procházka ↓</a></div>
+<p class="note">V <a href="https://github.com/richtrad/asterion-erin-3d/releases/latest">posledním vydání</a> je i samostatná věž. Pokud najdeš nesrovnalost, <a href="https://github.com/richtrad/asterion-erin-3d/issues/new">přidej poznámku</a> s místem, knihou a stranou.</p>
+</div></section>
+<section id="ovladani" class="section cut"><div class="label">Průvodce městem</div><h2>Jak se rozhlédnout</h2><div class="guide">
+<details open><summary>Chůze a plavba</summary><p><kbd>WASD</kbd> se pohybuješ, myší se rozhlížíš. <kbd>Shift</kbd> zrychluje, <kbd>B</kbd> přesune do člunu, <kbd>P</kbd> na břeh. <kbd>L</kbd> zavolá převoz k plošinám.</p></details>
+<details open><summary>Plán a nadhled</summary><p><kbd>M</kbd> otevře plán se seznamem zastávek. <kbd>T</kbd> nabídne trasy. <kbd>V</kbd> přepíná vyhlídky a <kbd>F</kbd> spouští volný let.</p></details>
+<details><summary>Čas a zvuk</summary><p><kbd>N</kbd> střídá den, soumrak a noc. <kbd>I</kbd> nabídne šest nočních míst. <kbd>C</kbd> přivolá déšť a <kbd>Z</kbd> zapne okolní zvuky. <kbd>H</kbd> skryje ovládání.</p></details>
+<details><summary>Výkon a offline režim</summary><p><kbd>Q</kbd> mění kvalitu. V husté zástavbě může být na integrované grafice chůze pomalejší. Pro hraní bez internetu stáhni <a href="https://github.com/richtrad/asterion-erin-3d/releases/latest/download/Erin.html">celý soubor Erin.html</a> a otevři ho v aktuálním prohlížeči.</p></details></div>
+</section></main>
+<footer class="cut"><div class="band"><div>Erin · rekonstrukce města na ostrovech</div><div><a href="https://github.com/richtrad/asterion-erin-3d">GitHub a prameny</a> &nbsp; · &nbsp; <a href="#uvod">Nahoru ↑</a></div></div></footer>
+</body></html>

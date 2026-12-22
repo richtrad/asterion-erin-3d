@@ -1,0 +1,9 @@
+# Model Erinu
+
+[Celá scéna Blenderu](https://github.com/richtrad/asterion-erin-3d/releases/latest/download/Erin-848.blend) · [Samostatná věž](https://github.com/richtrad/asterion-erin-3d/releases/latest/download/Siaron.blend) · [Všechna vydání](https://github.com/richtrad/asterion-erin-3d/releases)
+
+Otevři v Blenderu 4.5 LTS. Jedna jednotka je metr, X míří k východu, Y k severu a Z vzhůru. Hladina má Z = 0 m, většina kamenných nábřeží Z = 3,24 m. Pracovní měřítko je 1,6 m na pixel výchozího plánu. Skutečné vzdálenosti zůstávají odhadem.
+
+Město je rozdělené do kolekcí. Řada prvků je tvořena instancemi sdílených sítí. Před úpravou jedné instance lze její data osamostatnit. Soubory obsahují vlastní materiály bez potřeby externích knihoven.
+
+Webový model leží v [docs/data](../docs/data). Soubor model.bin obsahuje komprimovanou geometrii sítě prohlížeče včetně několika stupňů detailu. Soubor mesta.bin obsahuje komprimovaný JSON s katalogem sítí, transformacemi, navigací a kamerami. Oba používají gzip. Převod souřadnic z Blenderu do webu je (x, y, z) → (x, z, −y). Ruční změna v souboru Blenderu se do webu sama nepřenese.
