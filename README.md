@@ -6,6 +6,20 @@ Pracovní 3D rekonstrukce Erinu na konci roku 848 k. l. pro autory, vypravěče 
 
 ![Procházka po Mořském oblouku](docs/dilo/oblouk.jpg)
 
+## Dvojí svět můžete zapnout i vypnout
+
+[Zobrazit sever Erinu](https://richtrad.github.io/asterion-erin-3d/prochazka.html#dvojisvet) · [Začít na dřevěném mostě](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m146) · [Večer v taverně](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m153n) · [Tržiště pod hladinou](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m156)
+
+**Dvojí svět** v horní liště nebo **X** přidá na sever pozdější čtvrť podle dobrodružství *Krvavý příliv*. Přepínač je i v plánu. Nové domy zachycují stav kolem roku 868. Původní město má dál podobu z konce roku 848. Z leteckého pohledu lze obě varianty porovnat na jednom místě.
+
+- **K molům** tě přenese na most od Butrymského ostrova. Odtud jdi rovně a odboč vlevo do Přímé k paláci Dieryů. Na konci seznamu pod **T** jsou tři vedené trasy.
+- **E** v taverně U Děravé plachty otevře pokoj s výhledem do vody. Na molech nové čtvrti se jím můžeš přesunout na tržiště u dna a zpět. Ze Severní ulice se na trh dostaneš i po venkovních schodech.
+- V Blenderu vyber v horní nabídce scén **Erin 848** nebo **Erin 848 + Dvojí svět 868**. Přidaná čtvrť má vlastní kolekci a kamery 92 až 99. Měřítko a nejistoty vysvětlují [prameny](Prameny.md).
+- Na jihu v Novém městě nyní najdeš i [Pelíšek](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m139). Ze sálu jdi doprava ke zdviži. Pět úderů klávesou **E** ji uvede do pohybu.
+
+![Dvojí svět od Polnoci](docs/dilo/dvoji-sever.jpg)
+
+
 ## Od karet na vodě až do paláců
 
 Na [Vodním trhu](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m126) přepni klávesou N čas až na noc. Místo stánků s rybami a zeleninou uvidíš mezi kánoemi večerní společnost. Se zvukem zapnutým přes Z uslyšíš, kde hrají hudebníci.
@@ -16,7 +30,7 @@ Do [Butrymského paláce](https://richtrad.github.io/asterion-erin-3d/prochazka.
 
 Začni na [Dragově plošině za soumraku](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m99d). Za schody projdi domem do sadu. Cesta ke Skleněné stráni vede napříč dvorem. Klávesou T se dají vybrat dílčí cesty. Z [terasy](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m122d) se po schodech vrátíš do čajovny a hospody.
 
-Procházka obsahuje 138 zastávek, 28 tras a 85 pohledů. [Prameny a upřesnění](Prameny.md) rozlišují údaje z knih a výtvarné odhady.
+Procházka obsahuje 145 zastávek, 29 tras a 91 pohledů. S Dvojím světem je to 166 zastávek, 32 tras a 99 pohledů. [Prameny a upřesnění](Prameny.md) rozlišují údaje z knih a výtvarné odhady.
 
 ## Stažení
 
@@ -34,6 +48,7 @@ Ve složce [docs](docs) je prohlížeč a model pro web. Online verze čte kompr
 | Klávesy | Akce |
 |---|---|
 | WASD, myš, Shift | Chůze ve výšce očí, rozhlédnutí, zrychlení. |
+| X | Zapnout nebo vypnout Dvojí svět. |
 | M, T, mezerník | Plán s přenosem na místa, výběr trasy a její pozastavení. |
 | P, B, L | Chůze, člun a převoz k plošinám. |
 | V, F | Nadhled a volný let. V letu stoupáš mezerníkem a klesáš přes Ctrl. |

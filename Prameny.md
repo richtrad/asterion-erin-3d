@@ -49,3 +49,48 @@ Tento rodový komplex, staroměstské místo Bukvasovy hostiny ve *Vločce v pla
 Jan Č. Galeta, *Šíp v zádech*, s. 121, uvádí výrazný rozdíl mezi strohým obvodem s drobnými okny do ulice a dvorem, do kterého se otevírají arkády ve všech pěti podlažích. S. 35 dokládá stříbrnou a černou jako rodovou barevnost. Vnější kamenná zeď odděluje tiché Staré město od otevřeného dvora. V paláci nejsou umístěny dílny z Ogródu.
 
 Parcela na Starém městě vychází z polohy značky na plánu. Rozměr přibližně 40 × 26 m, poloha vstupu, rozteč oblouků, okenní mříže, střecha, dřevěné intarzie, kamenný vzor v dlažbě, vybavení nádvoří i rozvržení stráže jsou rekonstrukce. Zvolil jsem pět úrovní včetně přízemí. Západní schodiště se čtyřmi rameny po 24 stupních dovoluje vystoupit na každý ochoz. Vnitřní pokoje zůstávají zavřené. Vzhled starší stavby je pro rok 848 přenesen z pozdějšího popisu.
+
+
+## Pelíšek na Jižním nábřeží
+
+Jan Č. Galeta, *Šíp v zádech*, s. 6–7, 81–82, 191–195, 237, 247 a 261. Román dovoluje spojit přistání na nábřeží s cestou po širokých mramorových schodech do rušného sálu a přes malý salonek do zdviže. Signálem k jízdě je pět úderů klepadlem ve žraločí tlamě. Z výtahu se u Wandy vystupuje v předpokoji s tapisériemi a sochou Gora Rytíře. Na s. 81 jsou uvedeny náměty vnějších reliéfů a stropní fresky, s. 193 přidává barevné sklo.
+
+Na plánu předlohy je Pelíšek u jižní části Nového města. Střed symbolu leží přibližně na obrazových souřadnicích 357 a 561. Pracovní střed parcely má v souřadnicích modelu X −384 a Y −256 m, tedy v mezích šířky symbolu. Od tohoto bodu je k jižnímu břehu ještě přibližně 59 m. V prvním modelu dělily stavbu od vody dva dodatečně navržené domy. Pro soulad s přímým přistáním na s. 81 jsem tam ponechal volnou cestu přes nábřeží. Tvar přístaviště, čtrnáct stupňů, pásy dlažby, řada nádob s oleandry a svítilny jsou návrhem. Ani plán, ani text neurčují přesnou šířku tohoto prostoru.
+
+Pět zřícených stropů z pozdějšího popisu používám jako vodítko k rozvrhu stavby. První sál leží přibližně 3,84 m nad nábřežím. Předpokoj jsem umístil do výšky 17,88 m, proto zdviž překonává 14,04 m. Tyto rozměry, pohon, kabina, doba jízdy, rozložení dveří, materiál závěsů a podoba salonku jsou autorské. Sestup na pět úderů je pro potřeby návštěvníků zrcadlením cesty vzhůru. V souboru Blenderu leží klec jako samostatný objekt u dolní stanice. Její pohyb obstarává webová procházka.
+
+Na průčelí jsou perleťové obrazy s mořskými bytostmi a lasturami. Na stropě mezi trámy leží kruhový obraz hostiny s vínem, harfou, tanečníky a postavami odcházejícími ve dveřích. Motivy jsou stylizované, oděvy a drapérie jsou výtvarnou licencí. Uvnitř je přístupný hlavní sál, průchod do zdviže, horní předpokoj a čajový salonek. Soukromé pokoje mezi oběma úrovněmi nemají dokončené interiéry.
+
+Konec roku 848 k. l. je výchozí podoba města. Vzhled domu a cesta dovnitř jsou přenesené z pozdějšího románového popisu. Požár, propadlé stropy, odklízení a projekt Báry Liřicové představují pozdější dějovou vrstvu. V rekonstruované budově jsou zachované barevné tabulky, reliéfy i krov.
+
+
+## Dvojí svět • severní čtvrť po roce 867
+
+V základní scéně je konec roku 848 k. l. Zapnutí čtvrti přidá k severnímu břehu stav kolem roku 868. Starší části města, včetně Pelíšku, si zachovávají výchozí podobu. Starší Chrám Dvou světů na Polnoci je součástí obou variant.
+
+### Od záměru k obydlené čtvrti
+
+- *Z hlubin zelené a modré*, s. 104 a 106–107. Chrám Dvou světů je z roku 825, stav základní knihy se vztahuje ke konci roku 848 a první soukromé podvodní bydlení k roku 850.
+- *Obloha z listí a drahokamů*, s. 107. Roku 852 připravují Butrymové plány na nové domy v moři. Také Jan Č. Galeta v *Šípu v zádech*, s. 70, čtvrť teprve předjímá.
+- *Sarindarské výsostné vody*, Mytago 2021, s. 15, 68–69, 112–114. Po starším osídlení Jižního Erinu začíná stavba na severu v roce 862. Domy kolem paláce Dieryů leží na západě. Ve zprávě za rok 867 se otevírá první Sarapisova katedrála se sklem, zlatem a perlami. To je důvod pro volbu roku 868. Jižní refugium je jiné místo a přepínač ho nepřidává.
+
+### Které části zachycuje plán
+
+Podkladem je vydané dobrodružství *Krvavý příliv*, Mytago 2021, prolog na s. 5–6 a plán **Erin: Dvojí svět** na s. 7. Číslování se shoduje v původním tisku a v nové sazbě. Měřítko má délku 50 m. Při pracovním zobrazení nové sazby v šířce 953 bodů zabírá měřítko přibližně 199–200 bodů. Proto jsem použil přibližně čtvrt metru na obrazový bod. V místních souřadnicích leží osa mostu na Butrymský ostrov proti bodu X −468 m a Y 414 m. Sever je nahoře. Okraje ostrovů nemají na obou plánech totožnou konturu. Vnější konce mostů jsem dotáhl na schůdná místa staršího modelu. Počet parcel a jednotlivé rozestupy zůstávají odhadem.
+
+1. Obě křídla paláce Dieryů spojuje nad průchodem krytá část. V přízemí je přístupná Sarapisova kaple, v druhém křídle knihovna a dílna.
+2. U Děravé plachty je otevřený sál, pódium, částečná galerie, terasa a ukázkový pokoj v podmořské části. Stiskem **E** se přechází mezi sálem a pokojem. Všech šest pokojů a servisní zázemí z textu zatím přístupné nejsou.
+3. Prasklá baňka a **4.** U Mořského válečníka jsou domy s vývěsními štíty u východního mola na plánu.
+5. Posádka numonů má pod vodou základnu naproti Borovecko-Butrymskému paláci. V modelu lze navštívit molo před jejím domem.
+6. a 7. Dva tajné chrámy jsou v odpovídajících domech zastoupené jen polohou. V ulici jim nepřibyly veřejné poutače.
+
+V popisu náhodné příhody na s. 34 je refugium jednou přiřazeno východní části. Pro západní určení svědčí s. 5, poloha u Polnoci na s. 7 i hlavní modul na s. 69. V západní části jsem podle mapy vedl Severní a Butrymovu ulici. Přiřazení názvů Přímá a Vnitřní dvěma příčným molům je odhad. Obrázek domu vložený na s. 69 nové sazby v původním vydání chybí a při modelování jsem z něj nevycházel.
+
+### Autorská část
+
+Za pravým okrajem plánu pokračují mola směrem k Sagovci. Polohu tohoto mostu, vlnolamů, provozovny Krev moře, katedrály a všech východních domů jsem navrhl podle slovních údajů. Pro katedrálu jsem zvolil barevnou kopuli s dvojicí soustav stáčených žeber. Je oddělená od veřejné kaple v paláci. Přesná poloha této katedrály uvnitř čtvrti a podoba jejího oltáře nejsou doložené.
+
+Podle prologu bývá nejspodnější podlaží otevřené pro výměnu s vodními národy. Výše jsou prosklené byty a nejvýše dvě nadzemní podlaží. Mola jsem položil do výšky 2,28 m a navázal na starší kamenné břehy ve výšce 3,24 m. Průchozí část dna je přibližně 9,6 m pod vodou. Text uvádí hloubku okolo deseti metrů na severu. Směrem k jihu jde o zjednodušený reliéf. Pro volnou prohlídku se dá po vnějším schodišti ze Severní sestoupit až na dno. Pobyt pod vodou bez výstroje, barva světla, pohyb ryb a objem viditelného prostoru jsou pomůcky pro návštěvníky.
+
+V modelu je 120 půdorysných celků včetně obou křídel paláce, taverny a katedrály. Tento údaj popisuje model. Většina obytných domů má zpracovaný vnějšek a otevřené přízemí pod hladinou. Obytné byty nejsou individuálně vymodelované.
+

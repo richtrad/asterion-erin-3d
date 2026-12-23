@@ -2,6 +2,8 @@
 
 [Celá scéna Blenderu](https://github.com/richtrad/asterion-erin-3d/releases/latest/download/Erin-848.blend) · [Samostatná věž](https://github.com/richtrad/asterion-erin-3d/releases/latest/download/Siaron.blend) · [Všechna vydání](https://github.com/richtrad/asterion-erin-3d/releases)
 
+V nabídce scén přepínej mezi **Erin 848** a **Erin 848 + Dvojí svět 868**. V druhé scéně je severní čtvrť oddělená v kolekci DVOJÍ SVĚT. V kolekci D11 jsou kamery 92–99 a v D12 přisvícení interiérů. Obě scény sdílejí data staršího města. Úprava sdílených sítí se projeví v obou scénách.
+
 Otevři v Blenderu 4.5 LTS. Jedna jednotka je metr, X míří k východu, Y k severu a Z vzhůru. Hladina má Z = 0 m, většina kamenných nábřeží Z = 3,24 m. Pracovní měřítko je 1,6 m na pixel výchozího plánu. Skutečné vzdálenosti zůstávají odhadem.
 
 Město je rozdělené do kolekcí. Řada prvků je tvořena instancemi sdílených sítí. Před úpravou jedné instance lze její data osamostatnit. Soubory obsahují vlastní materiály bez potřeby externích knihoven.
