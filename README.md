@@ -6,6 +6,12 @@ Pracovní 3D rekonstrukce Erinu na konci roku 848 k. l. pro autory, vypravěče 
 
 ![Procházka po Mořském oblouku](docs/dilo/oblouk.jpg)
 
+## Kam chceš sestoupit?
+
+[V nadhledu](https://richtrad.github.io/asterion-erin-3d/prochazka.html#v1) namiř myší na místo. Značka ukáže, kde začneš pěšky nebo v pramici. Klikni na ulici, most, molo či průplav. U vybraného domu hledáme nejbližší volný prostor. Na telefonu stačí klepnout. Klávesou **V** nebo tlačítkem **Nadhled** se po přesunu vrátíš do stejného záběru.
+
+Tažením otáčíš pohled, pravým tlačítkem posouváš střed, kolečkem přibližuješ. Při dalším stisku V se střídají vyhlídky.
+
 ## Dvojí svět můžete zapnout i vypnout
 
 [Zobrazit sever Erinu](https://richtrad.github.io/asterion-erin-3d/prochazka.html#dvojisvet) · [Začít na dřevěném mostě](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m146) · [Večer v taverně](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m153n) · [Tržiště pod hladinou](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m156)

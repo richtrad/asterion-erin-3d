@@ -26,9 +26,20 @@ nav button{padding:7px 10px}
 #dsBtn,#dsMapBtn{color:#ffdc95;border-color:#e4b45882;white-space:nowrap}#dsBtn[aria-pressed=true],#dsMapBtn[aria-pressed=true]{color:#102d32;background:#f6d697}#dsBadge{margin-right:4px}#dsGo{background:#a6e3d2;color:#102d32}#dsGo[hidden]{display:none}#dsMapBtn{margin-left:auto;margin-right:8px}#dsYear{letter-spacing:.07em}
 @media(min-width:921px) and (max-width:1450px){nav kbd,#brand span{display:none}nav button{padding:7px 8px}nav{gap:4px;flex-wrap:wrap;justify-content:end}#brand strong{font-size:26px}}
 @media(max-width:920px){nav{gap:4px}#dsBtn,#dsGo{font-size:12px}#head{flex-wrap:wrap}}@media(max-width:540px){nav button{font-size:11.5px!important;padding:5px 7px!important}#dsMapBtn{margin:0;font-size:12px}#head h2{font-size:17px}#head{gap:3px}#hint{top:124px}}
+
+#scene.nadhled{cursor:crosshair}#scene.nadhled:active{cursor:grabbing}
+#ui #hint{pointer-events:none}
+#cil{--cil:#ffdda0;position:fixed;z-index:5;width:0;height:0;pointer-events:none;color:var(--cil)}
+#cil.poVode{--cil:#9af7e7}
+#cil:before,#cil:after{content:"";position:absolute;box-sizing:border-box;border-radius:50%;left:0;top:0;transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px #071d26db,0 2px 6px #00131ee6}
+#cil:before{width:20px;height:20px;border:2px solid currentColor;background:#0b242e77}
+#cil:after{width:5px;height:5px;background:currentColor}
+#cilInfo{display:flex;align-items:center;position:absolute;white-space:nowrap;max-width:min(345px,94vw);background:#081f28f5;border:1px solid #fcdfac73;border-radius:7px;box-shadow:0 3px 14px #00161a72;font-size:13px;padding:6px 11px;gap:9px}
+#cilInfo span{overflow:hidden;text-overflow:ellipsis;border-left:1px solid #ffebc657;padding-left:9px;color:#fff4db}
+#cilInfo b{font-size:12px;letter-spacing:.025em}
 </style></head>
 <body><canvas id="scene" aria-label="Volná procházka po Erinu"></canvas>
-<section id="ui"><div id="glass"></div>
+<section id="ui"><div id="cil" hidden aria-hidden="true"><div id="cilInfo"><b></b><span></span></div></div><div id="glass"></div>
 <header><div id="brand"><strong>ERIN</strong><span>Zlatá laguna<br><b id="dsYear">848 k. l.</b></span></div>
 <nav><button id="dsBtn" aria-pressed="false"><span id="dsBadge">＋</span>Dvojí svět <kbd>X</kbd></button><button id="dsGo" hidden>K molům</button><button id="nightTrips">Po setmění <kbd>I</kbd></button><button id="mapBtn">Plán <kbd>M</kbd></button><button id="trails">Trasy <kbd>T</kbd></button><button id="nightBtn">Noc <kbd>N</kbd></button><button id="rain" aria-pressed="false">Déšť <kbd>C</kbd></button><button id="sound" aria-pressed="false">Zvuk <kbd>Z</kbd></button><button id="hq">Kvalita</button><button id="help">Ovládání <kbd>?</kbd></button></nav></header>
 <div id="trip" hidden><select id="route" aria-label="Pěší trasa"></select><button id="drive">Vyjít</button><button id="end">Ukončit</button><div id="progress"></div></div>
@@ -45,7 +56,7 @@ nav button{padding:7px 10px}
 <p><b>R</b> zkopíruje veřejný odkaz na aktuální místo se směrem pohledu, počasím a denní dobou. Hlasitost si každý návštěvník volí sám.</p><div id="settings"><button id="mix">Zapnout zvuk</button><label for="volume">Hlasitost</label><input id="volume" type="range" min="0" max="100" step="1" value="60"><output id="loud" for="volume">60 %</output></div>
 <p><b>I</b> nabídne šest nočních zastavení. <b>N</b> střídá noc, den a soumrak. <b>C</b> přepíná noční déšť. <b>Z</b> vypíná i zapíná zvuk. <b>G</b> porovná noc s jemnou září a bez ní ve vyvážené nebo jemné kvalitě pod výškou 470 m.</p>
 <p><b>O</b> přenese do otevřené lodi Siaronova chrámu a zpět k jeho úpatí. <b>Page Up / Down</b> střídá jednotlivé ochozy. <b>Z</b> zapne okolní zvuky i zvonkohru. Na plánu jsou vstupy 33, 74 a 111.</p><p><b>W A S D</b> nebo šipky nahoru a dolů ovládají pohyb. Držte <b>Shift</b> pro zrychlení. Táhněte myší pro otáčení, dvojklik zachytí kurzor, Esc jej uvolní. Šipky do stran přepnou zastávku.</p>
-<p><b>P</b> postaví na nejbližší volné místo na pevnině. <b>B</b> přenese na vodu. <b>F</b> uvolní let, mezerník stoupá a Ctrl klesá. <b>V</b> otevře celkový nadhled. Kolečkem přibližujte, pravým tlačítkem posouvejte cíl. Opakované V střídá pohledy.</p>
+<p><b>P</b> postaví na nejbližší volné místo na pevnině. <b>B</b> přenese na vodu. <b>F</b> uvolní let, mezerník stoupá a Ctrl klesá. <b>V</b> otevře nadhled. Klikněte nebo klepněte na ulici, most či molo a pokračujte pěšky. U domu vybereme blízké volné místo. Na splavné vodě nastoupíte do pramice. <b>V</b> vás po přesunu vrátí do stejného záběru. V nadhledu tažením otáčíte město, kolečkem přibližujete a pravým tlačítkem posouváte střed. Opakované V střídá pohledy.</p>
 <p><b>M</b> otevře plán s vyhledáváním. <b>E</b> vede do podmořského sálu chrámu Dvou světů a zpátky. <b>Q</b> mění kvalitu, <b>H</b> skryje a vrátí rozhraní. <b>R</b> vrátí na začátek zastávky.</p>
 <p><b>L</b> objedná převoz mezi Jižním nábřežím a Dragovým molem. Stejnou klávesou jej pozastavíte. Od Dragova mola vede cesta pod domem přes sad ke Skleněné stráni. V průchodu vejděte doprava do hospody. U západní stěny jsou schody k čajovně a terase. <b>J</b> vede k Bdělosti a zpátky. <b>U</b> přepíná patra Prosperity, <b>K</b> u paláce nabízí vstup do sklepní části s upozorněním na děj. Patra a sál rady najdete také přes M.</p>
 <p>V Pelíšku vstupte ze sálu do pravého salonku a odtud do zdviže. Klepadlem udeříte klávesou <b>E</b> nebo tlačítkem na liště. Po pěti úderech se klec rozjede. Stejně se vraťte.</p>
@@ -55,4 +66,4 @@ nav button{padding:7px 10px}
 <div id="wait"><small class="eyebrow">Tara · Zlatá laguna</small><h1>ERIN</h1><i></i><span>Rozbaluji podklady…</span></div>
 
 <script>window.addEventListener('error',e=>document.querySelector('#wait span').textContent=e.message)</script>
-<script src="js/three.js?v=ad182106a7bede"></script><script src="js/erin.js?v=62ab706ea3d2ca"></script></body></html>
+<script src="js/three.js?v=ad182106a7bede"></script><script src="js/erin.js?v=7c625afd42f51a"></script></body></html>

@@ -473,6 +473,7 @@ function geometry(id){
  g.setAttribute('pigment',new BufferAttribute(new Uint8Array(buffer,oc,n*4),4,true))
  const typ=n<65536?Uint16Array:Uint32Array
  g.setIndex(new BufferAttribute(new typ(buffer,oi,t),1))
+ g.boundingBox=new Box3(V(...min),V(...min).add(V(...w)))
  g.boundingSphere=new Sphere(V(min[0]+w[0]*.5,min[1]+w[1]*.5,min[2]+w[2]*.5),Math.hypot(...w)/2)
  geometryCache.set(id,g);return g
 }
@@ -1945,6 +1946,7 @@ function dsUI(){
 }
 function dsSet(on,travel=false){
  if(on===dsOn)return
+ navCancel();navReturn=null;$('orbit').title='Nadhled · V'
  endTour()
  dsOn=on
  if(on){
@@ -1982,6 +1984,194 @@ function dsSet(on,travel=false){
 $('dsBtn').onclick=$('dsMapBtn').onclick=()=>dsSet(!dsOn,true)
 $('dsGo').onclick=()=>{place(dsN);toast('Rovně přes most a doleva k paláci. V nabídce T jsou tři trasy Dvojím světem.',5300)}
 dsUI()
+
+
+// Nadhled. Zkoušíme až vykreslené instance ve skutečné úrovni detailu.
+// Ohraničení celé dávky se při přesunu mění, proto se testuje každá koule zvlášť.
+const navRay=new Raycaster(),navBall=new Sphere(),navProxy=new Mesh(undefined,surface)
+const navMark=$('cil'),navNote=$('cilInfo')
+let navDown=null,navDelay=0,navLast=null,navReturn=null,navBlockUntil=0
+function navSurface(cx,cy){
+ const b=canvas.getBoundingClientRect()
+ const u=2*(cx-b.left)/b.width-1,v=1-2*(cy-b.top)/b.height
+ if(Math.abs(u)>1||Math.abs(v)>1)return null
+ cam.updateMatrixWorld()
+ navRay.setFromCamera({x:u,y:v},cam)
+ navRay.near=cam.near;navRay.far=cam.far
+ const hits=[]
+ let best=null
+ function check(m,sea=false){
+  hits.length=0
+  m.raycast(navRay,hits)
+  for(const a of hits)if(a.distance<navRay.far){
+   best={p:a.point,sea,mesh:m.geometry}
+   navRay.far=a.distance
+  }
+ }
+ if(water?.visible)check(water,true)
+ for(const m of queue){
+  if(!m.visible||!m.count)continue
+  navProxy.geometry=m.geometry
+  for(let i=0;i<m.count;i++){
+   m.getMatrixAt(i,navProxy.matrixWorld)
+   navBall.copy(m.geometry.boundingSphere).applyMatrix4(navProxy.matrixWorld)
+   if(!navRay.ray.intersectsSphere(navBall)||
+      navBall.center.distanceTo(cam.position)-navBall.radius>navRay.far)continue
+   check(navProxy)
+  }
+ }
+ return best
+}
+// Souřadnice návštěvníka musí obstát i po zaokrouhlení ve sdíleném odkazu.
+// Včetně rezervy u zábradlí, podél průčelí a na úzkých lávkách.
+function navSpot(x,z,m,max){
+ const eps=m==='walk'?.21:.35
+ function free(u,v){
+  u=Math.round(u*1000)/1000;v=Math.round(v*1000)/1000
+  if(!valid(u,v,m)||!valid(u+eps,v,m)||!valid(u-eps,v,m)||!valid(u,v+eps,m)||!valid(u,v-eps,m))return null
+  const y=highEye(m,v,u)
+  if(m==='walk'&&y<1.6)return null
+  return {x:u,y,z:v,m}
+ }
+ let q=free(x,z)
+ if(q)return q
+ for(let r=.36;r<=max;r+=(r<3?.36:r<9?.52:.77)){
+  const n=Math.min(96,Math.ceil(13+9*r))
+  for(let i=0;i<n;i++){
+   const a=(i*.61803398875+r*.179)*Math.PI*2
+   q=free(x+r*Math.sin(a),z+r*Math.cos(a))
+   if(q)return q
+  }
+ }
+ return null
+}
+function navPick(cx,cy){
+ const h=navSurface(cx,cy)
+ if(!h)return null
+ const {x,y,z}=h.p
+ if(x<D.left-1||x>D.left+D.W/D.R+1||z< -D.top-1||z>D.T/D.R-D.top+1)return null
+ let q=null
+ if(cam.position.y<0&&y<0){
+  if(dsOn&&dsIn(x,z))q=navSpot(x,z,'hlubina',4)
+  else q=navSpot(x,z,'lower',3)
+ }else if(h.sea){
+  q=navSpot(x,z,'boat',3)||navSpot(x,z,'walk',5)
+ }else{
+  q=navSpot(x,z,'walk',2.1)
+  if(!q&&valid(x,z,'boat')&&y<9)q=navSpot(x,z,'boat',2.5)
+  if(!q)q=navSpot(x,z,'walk',32)||navSpot(x,z,'boat',6)
+ }
+ if(!q)return null
+ const near=stops.reduce((a,t,i)=>{
+  const d=dist(q.x-t[2],q.z+t[3])+(levelMode(t[8])===q.m?0:18)
+  return d<a.d?{i,d}:a
+ },{i:0,d:Infinity})
+ const s=stops[near.i]
+ q.index=near.i
+ q.label=near.d<55?s[0].replace(' · uvnitř',''):q.m==='boat'?'Zlatá laguna':D.districts[s[7]]
+ q.how=q.m==='boat'?'Pramice':q.m==='walk'?'Pěšky':'Pod hladinou'
+ return q
+}
+function navClear(){
+ clearTimeout(navDelay);navMark.hidden=true;navLast=null
+}
+function navCancel(){
+ navDown=null;navClear()
+}
+function navPreview(cx,cy){
+ if(mode!=='orbit'||modal()||navDown||document.hidden||document.pointerLockElement||need)return
+ const q=navPick(cx,cy)
+ navLast={cx,cy,q}
+ if(!q)return
+ const p=V(q.x,q.y-(q.m==='boat'?1.48:1.68),q.z).project(cam)
+ const b=canvas.getBoundingClientRect()
+ let x=b.left+(p.x+1)*b.width/2,y=b.top+(1-p.y)*b.height/2
+ if(p.z>1||p.z< -1||dist(x-cx,y-cy)>70||x<9||y<9||x>innerWidth-9||y>innerHeight-9){x=cx;y=cy}
+ navMark.style.left=x+'px';navMark.style.top=y+'px'
+ navMark.classList.toggle('poVode',q.m!=='walk')
+ navNote.querySelector('b').textContent=q.how
+ navNote.querySelector('span').textContent=q.label
+ navMark.hidden=false
+ const w=navNote.offsetWidth
+ navNote.style.left=clamp(x+15,6,innerWidth-w-7)-x+'px'
+ navNote.style.top=y<64?'17px':'-43px'
+}
+function navFace(q){
+ // Zachovat směr pohledu. U stěny vybrat první volný výhled vlevo či vpravo.
+ const dir=cam.getWorldDirection(V(0,0,0))
+ const a=Math.atan2(-dir.x,-dir.z)
+ for(const n of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6]){
+  const t=a+Math.PI*n/6
+  if([.38,.8,1.3,1.85].every(d=>valid(q.x-d*Math.sin(t),q.z-d*Math.cos(t),q.m)))return t
+ }
+ return a
+}
+function navLand(q){
+ if(!q){toast('Tady se nedá vystoupit ani plout. Vyberte místo blíž městu.',3000);return}
+ const from={id:orbitId,position:cam.position.clone(),target:control.target.clone(),max:control.maxPolarAngle,on:dsOn,
+  title:$('title').textContent,label:$('label').textContent,info:meta.textContent}
+ const angle=navFace(q)
+ activate(q.m);index=q.index
+ cam.position.set(q.x,q.y,q.z);remember=cam.position.clone()
+ yaw=angle;tilt=.025;look();inset()
+ const s=stops[index],d=Math.round(dist(q.x-s[2],q.z+s[3]))
+ name(q.label,'K zastávce '+s[0]+' je to '+d+' m. Klávesou V se vrátíte do nadhledu.',q.how+' · '+D.districts[s[7]])
+ navReturn=from
+ $('orbit').title='Zpět do stejného nadhledu · V'
+ toast(q.how+' · V zpět do stejného nadhledu',3350)
+ try{history.replaceState(null,'','#'+addressHere().split('#')[1])}catch(e){}
+}
+function navBack(){
+ const b=navReturn
+ if(!b||b.on!==dsOn)return false
+ activate('orbit');orbitId=b.id
+ control.maxPolarAngle=b.max
+ cam.position.copy(b.position);control.target.copy(b.target);control.update()
+ name(b.title,b.info,b.label);inset()
+ try{history.replaceState(null,'','#'+addressHere().split('#')[1])}catch(e){}
+ return true
+}
+function navState(m){
+ navCancel();navReturn=null
+ canvas.classList.toggle('nadhled',m==='orbit')
+ $('orbit').title=m==='orbit'?'Další pohled · V':'Nadhled · V'
+}
+function navEvents(){
+ canvas.addEventListener('pointerdown',e=>{
+  if(mode!=='orbit')return
+  const prev=navLast;navCancel()
+  if(!e.isPrimary||e.button!==0||e.ctrlKey||e.altKey||e.shiftKey||e.metaKey||modal())return
+  navDown={id:e.pointerId,x:e.clientX,y:e.clientY,limit:e.pointerType==='touch'?10:5,prev}
+ })
+ canvas.addEventListener('pointermove',e=>{
+  if(mode!=='orbit')return
+  navClear()
+  if(navDown){
+   if(navDown.id!==e.pointerId||dist(e.clientX-navDown.x,e.clientY-navDown.y)>navDown.limit)navDown=null
+   return
+  }
+  if(e.buttons||e.pointerType==='touch'||!e.isPrimary||modal())return
+  const x=e.clientX,y=e.clientY
+  navDelay=setTimeout(()=>navPreview(x,y),100)
+ })
+ // Po uvolnění kurzoru v OrbitControls, včetně tažení přes okraj plátna.
+ window.addEventListener('pointerup',e=>{
+  const d=navDown;navDown=null
+  if(!d||e.pointerId!==d.id||mode!=='orbit'||modal()||e.button!==0||
+   e.ctrlKey||e.altKey||e.shiftKey||e.metaKey||
+   dist(e.clientX-d.x,e.clientY-d.y)>d.limit)return
+  const x=e.clientX,y=e.clientY
+  navBlockUntil=performance.now()+700
+  const use=d.prev&&x===d.prev.cx&&y===d.prev.cy&&!need
+  if(need){cam.updateMatrixWorld();cull(cam,false)}
+  const q=use?d.prev.q:navPick(x,y)
+  navClear();navLand(q)
+ })
+ canvas.addEventListener('pointerleave',navClear)
+ for(const ev of ['pointercancel','lostpointercapture','wheel'])canvas.addEventListener(ev,navCancel)
+ for(const ev of ['blur','resize','keydown'])window.addEventListener(ev,navCancel)
+ control.addEventListener('change',navClear)
+}
 
 
 const stops=D.stops, views=D.views,keys=new Set(),modes=['walk','boat','fly','orbit']
@@ -2089,6 +2279,7 @@ function reset(){keys.clear();thumb=drag=null;turnX=turnY=0}
 function look(){cam.rotation.set(tilt,yaw,0,'YXZ');touch()}
 function name(n,txt,g){$('title').textContent=n;meta.textContent=txt;$('label').textContent=g}
 function activate(m){
+ navState(m)
  pelSet(m)
  endTour()
  reset();mode=m;control.enabled=m==='orbit';riding=m==='boat';$('hint').hidden=true
@@ -2128,11 +2319,11 @@ function bird(i=0){
  orbitId=((i%views.length)+views.length)%views.length
  const [title,A,B]=views[orbitId]
  activate('orbit');control.maxPolarAngle=(orbitId>=54||orbitId===46)?Math.PI*.98:Math.PI*.49995;control.target.copy(W(...B));cam.position.copy(W(...A))
- control.update();name(title,orbitId>=54&&orbitId<62?'O do chrámové lodi. Page Up / Down pro ochozy. Kolečkem přiblížíte pohled.':'Kolečko přiblíží scénu. Pravé tlačítko posouvá střed. Klávesou P sestoupíte na ulici.','Pohled '+(orbitId+1)+' / '+views.length)
+ control.update();name(title,orbitId>=54&&orbitId<62?'Klikněte na místo v parku. O otevře horní loď, Page Up a Page Down volí ochoz.':'Kliknutím se přenesete na ulici nebo do pramice. Tažením otáčíte, kolečkem přibližujete.','Pohled '+(orbitId+1)+' / '+views.length)
  try{history.replaceState(null,'','#v'+(orbitId+1))}catch(e){}
 }
 function switchTo(m){
- if(m==='orbit'){bird(mode==='orbit'?orbitId+1:0);return}
+ if(m==='orbit'){if(!navBack())bird(mode==='orbit'?orbitId+1:0);return}
  let p=cam.position.clone()
  if(mode==='orbit'){p=control.target.clone();cam.rotation.reorder('YXZ');tilt=0;yaw=cam.rotation.y}
  if(mode==='fly'&&p.y>60){const dir=cam.getWorldDirection(V(0,0,0));if(dir.y<-.12)p.addScaledVector(dir,Math.min(3000,-p.y/dir.y))}
@@ -2360,7 +2551,7 @@ addEventListener('keydown',e=>{
 })
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',reset);addEventListener('resize',fit)
 control.addEventListener('change',touch)
-canvas.ondblclick=()=>{if(mode!=='orbit'&&canvas.requestPointerLock)canvas.requestPointerLock()?.catch(()=>{})}
+canvas.ondblclick=()=>{if(mode!=='orbit'&&performance.now()>navBlockUntil&&canvas.requestPointerLock)canvas.requestPointerLock()?.catch(()=>{})}
 canvas.addEventListener('pointerdown',e=>{
  if(mode==='orbit')return
  canvas.setPointerCapture(e.pointerId)
@@ -2404,8 +2595,8 @@ function byHash(){
  const a=/^#([mv])(\d+)/.exec(location.hash)
  if(a&&a[1]==='v')bird(+a[2]-1);else place(a?+a[2]-1:6,false)
 }
-prepareWalkers();base();quality(performanceMode);mood(0);byHash();draw();inset();$('wait').hidden=true
-toast(dsOn?'Dvojí svět · X porovnáte s rokem 848 · K molům zahájí procházku':'WASD chůze · M plán · N čas · X Dvojí svět · Z zvuk',6500)
+navEvents();prepareWalkers();base();quality(performanceMode);mood(0);byHash();draw();inset();$('wait').hidden=true
+toast(mode==='orbit'?'Kliknutím vyberte místo · tažením otočte pohled':dsOn?'Dvojí svět · X porovnáte s rokem 848 · K molům zahájí procházku':'WASD chůze · M plán · N čas · X Dvojí svět · Z zvuk',6500)
 addEventListener('hashchange',byHash)
 window.erin={ds:()=>dsOn,addressHere,place,bird,valid,advance,quality,stops,mode:()=>mode,view:()=>[...cam.position.toArray(),yaw,tilt,index,mode,performanceMode],stats:()=>[...frameStats,frame,gpu],draw:()=>{jump();draw()},test:()=>stops.map(s=>valid(s[2],-s[3],levelMode(s[8])))}
 Object.assign(window.erin,{sound:()=>score?.stats(),nightState:()=>[period,gentle,postEnabled,sources,rainy,lanterns.length],mood,checkTrails,trail:()=>[route?.[0],along,walking],point,relocate})
