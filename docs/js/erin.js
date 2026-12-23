@@ -793,7 +793,11 @@ let priorities=new Float32Array(nxLight*nzLight*rankLight)
 const lightTexels=new Float32Array(priorities.length*4)
 const glowMap=new DataTexture(lightTexels,nxLight*2,nzLight*2,RGBAFormat,FloatType)
 glowMap.minFilter=glowMap.magFilter=NearestFilter;glowMap.generateMipmaps=false
+// Nejprve spočítat osvětlení roku 848. Ze severní čtvrti se ukládají jen změněné buňky.
+const oldDots=[],northDots=[],northPools=[],lightSlots=new Set(),oldLight=[],northLight=[]
+let fromNorth=false,addingNorth=false
 function pool(x,y,z,color,watts){
+ if(fromNorth){northPools.push([x,y,z,color,watts]);return}
  if(y>11.8||y<0)return
  sources.lights++
  const cx=x/cellLight+nxLight/2-.5,cz=z/cellLight+nzLight/2-.5,r=watts>.45?5:3
@@ -808,6 +812,9 @@ function pool(x,y,z,color,watts){
   if(w<=priorities[k])continue
   priorities[k]=w
   const m=4*(i*2+(k%2)+(j*2+Math.floor((k-base)/2))*nxLight*2)
+  if(addingNorth&&!lightSlots.has(m)){
+   lightSlots.add(m);oldLight.push(lightTexels[m],lightTexels[m+1],lightTexels[m+2],lightTexels[m+3])
+  }
   lightTexels[m]=x;lightTexels[m+1]=y;lightTexels[m+2]=z;lightTexels[m+3]=color+watts
  }
 }
@@ -857,6 +864,8 @@ function glassPieces(geo,group){
 }
 const lampAnchors=[],boatMotions=[],kiosk=[],dots=[],torchColor=[],lanterns=[]
 function dotLight(x,y,z,c,strength){
+ const ids=fromNorth?northDots:oldDots
+ ids.push(dots.length/3)
  dots.push(x,y,z)
  const hue=[[1,.44,.112],[.12,.744,1],[1,.116,.048],[1,.61,.173],[1,1,.98],[1,.51,.099]][c]
  torchColor.push(...hue.map(q=>q*strength),strength)
@@ -867,6 +876,7 @@ function floatLamp(x,y,z,ob,watt,c=0){
   pool(x,y,z,c,watt)
 }
 for(const s of batches){
+ fromNorth=s.name.startsWith('DS · ')
  let lamps=[]
  for(const m of new Set([s.a,s.b,s.c])){
   if(!m||m.geometry.getAttribute('pane'))continue
@@ -930,10 +940,17 @@ for(const s of batches){
   }
  }
 }
+fromNorth=false
 for(const [x,y,z,seed] of kiosk){
  if(z>328||seed%5===0)continue
  floatLamp(x,y+1.93,z,null,.255,seed%6===4?1:0)
 }
+addingNorth=true
+const beforeNorth=sources.lights
+for(const p of northPools)pool(...p)
+const afterNorth=sources.lights
+northPools.length=0;addingNorth=false
+for(const m of lightSlots)northLight.push(lightTexels[m],lightTexels[m+1],lightTexels[m+2],lightTexels[m+3])
 priorities=null
 glowMap.needsUpdate=true
 function sway(t){
@@ -984,7 +1001,20 @@ function hiddenBehind(eye,sp){
 const sparks=new BufferGeometry()
 sparks.setAttribute('position',new Float32BufferAttribute(dots,3))
 sparks.setAttribute('tint',new Float32BufferAttribute(torchColor,4))
-dots.length=torchColor.length=0
+sparks.setIndex(oldDots.concat(northDots))
+const oldCount=oldDots.length,fullCount=oldCount+northDots.length
+oldDots.length=northDots.length=dots.length=torchColor.length=0
+function lightsByEra(on){
+ const data=on?northLight:oldLight
+ let j=0
+ for(const m of lightSlots){
+  lightTexels[m]=data[j++];lightTexels[m+1]=data[j++];lightTexels[m+2]=data[j++];lightTexels[m+3]=data[j++]
+ }
+ glowMap.needsUpdate=true
+ sources.lights=on?afterNorth:beforeNorth
+ sources.visiblePoints=on?fullCount:oldCount
+ sparks.setDrawRange(0,sources.visiblePoints)
+}
 const distantLights=new Points(sparks,new ShaderMaterial({transparent:true,blending:AdditiveBlending,depthWrite:false,
  uniforms:{nearGlow:{value:95},farGlow:{value:480},packNight:packedNight},
  vertexShader:`attribute vec4 tint;varying vec4 col;uniform float nearGlow,farGlow;
@@ -1016,6 +1046,9 @@ const nightGlass=new ShaderMaterial({uniforms:{packNight:packedNight,t:nightTime
 const lanternParts=[new InstancedMesh(amberBody,nightGlass,lanterns.length),
  new InstancedMesh(hood,candleMetal,lanterns.length),new InstancedMesh(new CylinderGeometry(.125,.098,.067,8),candleMetal,lanterns.length),
  new InstancedMesh(new CylinderGeometry(.021,.027,1.01,6),candleMetal,lanterns.length)]
+// Z velké výšky nemusí být v první noční scéně žádná lucerna nablízku.
+// Barvy musí být k dispozici už při kompilaci materiálu skla.
+lanternParts[0].instanceColor=new InstancedBufferAttribute(new Float32Array(lanterns.length*3),3).setUsage(DynamicDrawUsage)
 const matLamp=new Matrix4()
 for(const m of lanternParts){candles.add(m);m.frustumCulled=false;m.instanceMatrix.setUsage(DynamicDrawUsage)}
 town.add(candles)
@@ -1035,6 +1068,7 @@ function littleLights(t){
   for(let j=0;j<4;j++)lanternParts[j].setMatrixAt(count,matLamp.makeTranslation(x,levels[j],z))
   count++
  }
+ candles.visible=count>0
  for(const m of lanternParts){m.count=count;m.instanceMatrix.needsUpdate=true}
  if(lanternParts[0].instanceColor)lanternParts[0].instanceColor.needsUpdate=true
 }
@@ -1934,6 +1968,7 @@ function dsMap(c){
  c.save();c.fillStyle='#ffdc95';c.font='bold 22px Georgia';c.fillText('DVOJÍ SVĚT  ·  868',445,76);c.restore()
 }
 function dsUI(){
+ lightsByEra(dsOn)
  for(const id of ['dsBtn','dsMapBtn']){
   $(id).setAttribute('aria-pressed',String(dsOn))
   $(id).title=(dsOn?'Vypnout':'Zapnout')+' severní čtvrť podle Krvavého přílivu'
@@ -1958,7 +1993,7 @@ function dsSet(on,travel=false){
   if($('route').selectedIndex<0)$('route').selectedIndex=0
  }
  const x=cam.position.x,z=cam.position.z
- dsUI();base();jump()
+ dsUI();base();jump();atlas.refresh()
  if(travel){
   if(on){
    const f=mode==='orbit'?control.target:cam.position
@@ -2174,6 +2209,161 @@ function navEvents(){
 }
 
 
+// Názvy se promítají ze stejných souřadnic jako město. Kreslí se jen při pohybu kamery nebo změně rozhraní.
+const atlas=(()=>{
+ const layer=$('namesMap'),group=$('nameGroup'),main=$('nameMain'),more=$('nameOpts'),panel=$('namePanel')
+ const opts={area:$('nameAreas'),isle:$('nameIsles'),site:$('nameSites')}
+ const key='erin.nazvy.1',all=Object.values(opts)
+ let shown=true,dirty=true,frameId=0
+ try{
+  const v=localStorage.getItem(key)
+  if(/^[01]{4}$/.test(v)&&v.slice(1).includes('1')){
+   shown=v[0]==='1'
+   all.forEach((box,i)=>box.checked=v[i+1]==='1')
+  }
+ }catch{}
+ let remembered=all.map(box=>box.checked)
+ if(!shown)for(const box of all)box.checked=false
+ const points=[["area","Staré město",546,-118,19,10,0],["area","Ostrovní město",-211,245,19,10,0],["area","Nové město",-225,-225,19,10,0],["area","Moymyrovo město",-118,-461,19,10,0],["area","Dvojí svět",-449,469,19,10,1],["isle","Polnoc",-573.75,372.42,14,9,0],["isle","Murawa",-621.91,243.74,14,4,0],["isle","Statek",-721.24,133.4,14,6,0],["isle","Kawalek",-797.35,-13.19,14,8,0],["isle","Wyspa",-753.69,-227.36,14,6,0],["isle","Poldr Mjelisna",-613.97,138.01,5,9,0],["isle","Maluch",-566.46,73.03,14,4,0],["isle","Butrymský ostrov",-459.0,200.0,14,9,0],["isle","Sagovec",-304.0,275.0,14,8,0],["isle","Akademický ostrov",-129.17,211.86,14,6,0],["isle","Okrąg",-25.16,356.12,14,8,0],["isle","Univerzitní ostrov",154.0,456.0,14,8,0],["isle","Stocznja",343.0,335.0,14,9,0],["isle","Leb",-470.09,39.73,14,6,0],["isle","Czerep",-350.79,50.42,14,4,0],["isle","Otoczak",-164.41,55.46,14,4,0],["isle","Namulisko",-13.97,144.63,14,6,0],["isle","Ogród",99.0,101.0,14,9,0],["isle","Adamonův ostrov",171.13,-83.46,14,6,0],["isle","Klusek",-388.41,-83.65,14,8,0],["isle","Petreni",-273.69,-127.5,14,4,0],["isle","Gorazdův ostrov",-122.03,-101.5,14,6,0],["isle","Větrný ostrov",845.0,53.0,14,9,0],["isle","Jeřábova plošina",-472.24,-371.51,14,4,0],["isle","Plošina Země šelem",-322.23,-373.07,14,6,0],["isle","Lidjina plošina",-229.16,-367.26,14,8,0],["isle","Henrykova plošina",-43.79,-370.52,14,4,0],["isle","Lutowčina plošina",55.41,-380.67,14,4,0],["isle","Ognikova plošina",156.6,-405.56,14,4,0],["isle","Truskawčina plošina",-352.38,-484.39,14,6,0],["isle","Žurawčina plošina",-163.39,-457.49,14,4,0],["isle","Dragova plošina",-42.0,-482.0,14,9,0],["isle","Wjazova plošina",52.14,-457.59,14,4,0],["isle","Kašina plošina",35.19,-529.31,14,4,0],["isle","Skrytkova plošina",186.23,-507.63,14,4,0],["isle","Hulova plošina",297.69,-519.49,14,4,0],["isle","Dunrilin ostrov",120.0,-277.0,13,9,0],["site","Chrám Dvou světů",-617.6,515.2,30.68,9,0],["site","Borovecko-Butrymský palác",-465.6,390.4,21.13,6,0],["site","Butrymský palác",-451.2,254.4,18,9,0],["site","Tržnice Stakjanů",-766.4,-70.4,18,8,0],["site","Palác Stankiewiczů",-571.2,-25.6,21.97,6,0],["site","Palác Siczinských",-590.4,-310.4,21.55,6,0],["site","Chrám Mořské pěny",-305.6,88.0,38.11,6,0],["site","U krále Caorlada",-254.4,73.6,17.11,6,0],["site","Palác Petreni",-240.0,-76.8,20.92,6,0],["site","Gorazdova šermířská škola",-134.4,-99.2,13.94,8,0],["site","Námořní univerzita",140.8,388.8,49.42,9,0],["site","Palác Stakjanů",169.6,-81.6,22.6,6,0],["site","Žraločí vížka",396.8,68.8,49.75,8,0],["site","Joštova pevnost",563.2,147.2,43.04,10,0],["site","Siaronův chrám",851.2,107.2,92,10,0],["site","Gilda Kalista",496.0,-158.4,22.18,6,0],["site","Stará radnice",409.6,-240.0,51.12,9,0],["site","Palác Sileziů",572.8,-225.6,18,8,0],["site","Nová radnice",7.43,-194,66,10,0],["site","Chrám Mirtal",-124.8,-236.8,60.62,8,0],["site","Pelíšek",-384.0,-256.0,25.02,8,0],["site","Gilda Země šelem",-313.6,-377.6,20.71,6,0],["site","Palác Vodnianských",350.4,-401.6,24.07,9,0],["site","Chrám Bílého delfína",619.2,22.4,39.58,8,0],["site","Dům kněžky Zagraxis",656.0,17.6,17.25,4,0],["site","Obchodní akademie",-161.6,200.0,49.42,6,0],["site","Sklárna Butrymů",-462.4,196.8,24.44,4,0],["site","Loděnice na Stocznji",444.8,435.2,8.24,8,0],["site","Štočkovy sušené planice",-70.4,-228.8,12.54,4,0],["site","Rybí krev",44.8,-222.4,16.69,4,0],["site","Dunrilin chrám",-323.2,-240.0,38.11,4,0],["site","Tkalcovna Siczinských",-62.4,72.0,24.44,4,0],["site","Papírna Krakoreckých",-297.6,246.4,24.44,4,0],["site","Stolárna Sileziů",57.12,54.4,24.44,8,0],["site","Nízké sklady Stocznje",264.0,227.2,18.27,4,0],["site","Sklady Zálivu vrby",272.0,-60.8,17.85,4,0],["site","Hulova věž",313.6,-580.8,8.2,6,0],["site","Rybí brána",265.6,-166.4,25,7,0],["site","Palác Prosperity",491.2,-264,19,7,0],["site","Bukvasův palác",651.2,-174.4,22,5,0],["site","Špitál na Lebu",-480,46.4,20,6,0],["site","Butrymský pivovar",-350.4,51.2,31,7,0],["site","Pekařství U Bočka",-332.8,88,15,4,0],["site","Stakjanská porcelánka",-144,-70.4,26,6,0],["site","Hospa",-78.4,-416,13,6,0],["site","Skleněná stráň",-28.15,-481.2,12,9,0],["site","Větrný mlýn",-347.2,-486.4,29,8,0],["site","Strážnice numonů",-480.72,429.77,10,6,1],["site","U Mořského válečníka",-439.76,446.1,10,6,1],["site","Prasklá baňka",-439.76,485.95,9,5,1],["site","Krev moře",-332.64,481.18,12,6,1],["site","Palác Dieryů",-467.79,458,13,9,1],["site","U Děravé plachty",-453.49,504.88,12,8,1],["site","Sarapisova katedrála",-380,470.84,21.5,10,1]].map(([kind,text,x,north,h,rank,ds])=>{
+  const tag=document.createElement('span')
+  tag.className='placeName '+kind;tag.textContent=text;tag.hidden=true
+  layer.append(tag)
+  return {kind,tag,at:V(x,h,-north),rank,ds,w:0,h:0}
+ })
+ const obstacles=[...document.querySelectorAll('header > *,#place,#compass,.bar > *,#trip,#hint,#namePanel')]
+ function positionMenu(){
+  if(panel.hidden)return
+  const p=group.getBoundingClientRect(),bar=group.closest('.bar').getBoundingClientRect()
+  panel.style.left=Math.max(5,Math.min(innerWidth-panel.offsetWidth-6,(p.left+p.right-panel.offsetWidth)/2))+'px'
+  panel.style.bottom=(innerHeight-bar.top+9)+'px'
+  panel.style.maxHeight=Math.max(78,bar.top-18)+'px'
+ }
+ function refresh(){
+  if(frameId||group.hidden)return
+  frameId=requestAnimationFrame(paint)
+ }
+ function menu(open){
+  panel.hidden=!open;more.setAttribute('aria-expanded',String(open))
+  if(open)positionMenu()
+  refresh()
+ }
+ function sync(save=true){
+  main.setAttribute('aria-pressed',String(shown))
+  main.title=(shown?'Skrýt':'Zobrazit')+' názvy · Shift + N'
+  layer.hidden=!shown||group.hidden
+  if(shown)remembered=all.map(el=>el.checked)
+  if(save)try{localStorage.setItem(key,String(Number(shown))+remembered.map(Number).join(''))}catch{}
+  refresh()
+ }
+ function toggle(){
+  if(mode!=='orbit')return
+  shown=!shown;all.forEach((box,i)=>box.checked=shown&&remembered[i]);menu(false);sync()
+ }
+ function state(m){
+  group.hidden=m!=='orbit';menu(false);sync(false)
+ }
+ main.onclick=toggle
+ more.onclick=e=>{menu(panel.hidden);if(!panel.hidden&&e.detail===0)all[0].focus({preventScroll:true})}
+ for(const box of all)box.onchange=()=>{
+  shown=all.some(el=>el.checked)
+  if(!shown)remembered=all.map(()=>true)
+  sync()
+ }
+ document.addEventListener('pointerdown',e=>{
+  if(!panel.hidden&&!group.contains(e.target)&&!panel.contains(e.target))menu(false)
+ },true)
+ document.addEventListener('focusin',e=>{
+  if(!panel.hidden&&!group.contains(e.target)&&!panel.contains(e.target))menu(false)
+ })
+ window.addEventListener('keydown',e=>{
+  if(panel.hidden)return
+  if(e.code==='KeyN'&&e.shiftKey&&panel.contains(e.target)){
+   e.preventDefault();e.stopImmediatePropagation()
+   if(!e.repeat){toggle();main.focus({preventScroll:true})}
+   return
+  }
+  if(e.code==='Escape'){e.preventDefault();menu(false);more.focus({preventScroll:true})}
+  else if(e.code==='Space'&&panel.contains(e.target))e.stopImmediatePropagation()
+ },true)
+ function measure(){
+  layer.style.visibility='hidden'
+  for(const a of points)a.tag.hidden=false
+  for(const a of points){
+   const b=a.tag.getBoundingClientRect();a.w=Math.ceil(b.width);a.h=Math.ceil(b.height)
+  }
+  layer.style.visibility=''
+  dirty=false
+ }
+ function paint(){
+  frameId=0
+  if(!shown||group.hidden||mode!=='orbit'||document.body.classList.contains('clean'))return
+  if(dirty)measure()
+  const b=canvas.getBoundingClientRect(),w=b.width,h=b.height
+  const busy=[]
+  for(const el of obstacles){
+   const r=el.getBoundingClientRect()
+   if(r.width&&r.height)busy.push([r.left-7,r.top-7,r.right+7,r.bottom+7])
+  }
+  cam.updateMatrixWorld()
+  const eye=cam.position,focal=h*cam.projectionMatrix.elements[5]/2,range=eye.distanceTo(control.target)
+  const scale=Math.min(1,range/1560)
+  const alone=all.filter(el=>el.checked).length===1
+  const list=[],next=new Set(),tiny=w<620
+  for(const a of points){
+   const {at,kind,ds,rank}=a
+   if((ds&&!dsOn)||!opts[kind].checked)continue
+   const d=eye.distanceTo(at)
+   if(eye.y<0||d>Math.max(72,eye.y*5.2+40)||d<2)continue
+   const p=at.clone().project(cam)
+   if(p.z< -1||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1)continue
+   const x=b.left+(1+p.x)*w/2,y=b.top+(1-p.y)*h/2
+   const density=focal/d*(alone?1.65:1)
+   const site=kind==='site',area=kind==='area'
+   const min=rank===10?.15:rank===9?.36:rank===8?.61:rank===7?.83:rank===6?1.02:rank===5?1.28:1.55
+   if(!area&&density<min)continue
+   const focus=Math.hypot(p.x,p.y)
+   const score=(area?14:rank+(site?0:.45))-(1-scale)*focus*2.9-(1-scale)*Math.min(3,d/Math.max(30,range))
+   list.push({a,x,y,site,area,score})
+  }
+  list.sort((a,b)=>b.score-a.score)
+  const limit=Math.max(7,Math.min(40,Math.floor(w*h/(tiny?28500:43000))))
+  for(const {a,x,y,site,area} of list){
+   if(next.size>=limit)break
+   // Popis rozlehlé čtvrti se může mírně posunout od okraje displeje. Značky budov zůstávají na střechách.
+   let u=Math.round(x-a.w/2),v=Math.round(y-(site?a.h+14:a.h/2))
+   if(area){
+    const fix=Math.max(7,Math.min(w-7-a.w,u))
+    if(Math.abs(fix-u)<a.w*.32)u=fix
+   }
+   const right=u+a.w,bot=v+a.h+(site?17:0)
+   if(u<5||v<6||right>w-5||bot>h-6)continue
+   const mx=area?10:6,my=area?6:4
+   const free=dy=>!busy.some(([l,t,r,b])=>l<right+mx&&r>u-mx&&t<bot+my+dy&&b>v-my+dy)
+   const shift=free(0)?0:area&&v>45&&free(-34)?-34:area&&bot<h-43&&free(34)?34:null
+   if(shift===null)continue
+   v+=shift
+   busy.push([u-mx,v-my,right+mx,bot+my+shift])
+   next.add(a)
+   const transform='translate3d('+u+'px,'+v+'px,0)'
+   if(a.tag.style.transform!==transform)a.tag.style.transform=transform
+  }
+  for(const a of points){
+   const hide=!next.has(a)
+   if(a.tag.hidden!==hide)a.tag.hidden=hide
+  }
+ }
+ control.addEventListener('change',refresh)
+ const resized=()=>{dirty=true;positionMenu();refresh()}
+ window.addEventListener('resize',resized)
+ document.fonts?.ready.then(resized)
+ if(typeof ResizeObserver==='function'){
+  const sizes=new ResizeObserver(()=>refresh())
+  for(const el of obstacles)sizes.observe(el)
+ }
+ return {state,refresh,menu,toggle}
+})()
+
+
 const stops=D.stops, views=D.views,keys=new Set(),modes=['walk','boat','fly','orbit']
 const bits=name=>{const s=atob(D[name]);D[name]=null;return Uint8Array.from(s,c=>c.charCodeAt(0))}
 const land=bits('pesky'),sea=bits('lod'),eye=D.H+1.68
@@ -2279,7 +2469,7 @@ function reset(){keys.clear();thumb=drag=null;turnX=turnY=0}
 function look(){cam.rotation.set(tilt,yaw,0,'YXZ');touch()}
 function name(n,txt,g){$('title').textContent=n;meta.textContent=txt;$('label').textContent=g}
 function activate(m){
- navState(m)
+ navState(m);atlas.state(m)
  pelSet(m)
  endTour()
  reset();mode=m;control.enabled=m==='orbit';riding=m==='boat';$('hint').hidden=true
@@ -2465,6 +2655,7 @@ function choices(){
  })
 }
 function show(dialog){
+ atlas.menu(false)
  reset();if(document.pointerLockElement)document.exitPointerLock()
  if(dialog.open){dialog.close();return}
  if(dialog===$('map')){$('search').value='';choices();paintMap()}
@@ -2516,8 +2707,8 @@ for(const [i,[what,where,method,why]] of vignettes.entries()){
  b.onclick=()=>eveningStop(i);b.title=what;$('stories').append(b)
 }
 $('dusk').addEventListener('close',()=>score?.level())
-function moments(){reset();if(document.pointerLockElement)document.exitPointerLock();$('dusk').showModal();score?.level()}
-const actions={nightTrips:moments,duskClose:()=>$('dusk').close(),rain:drizzle,sound:toggleSound,mix:toggleSound,mapBtn:()=>show($('map')),compass:()=>show($('map')),nightBtn:mood,hq:()=>quality(),prev:()=>next(-1),next:()=>next(1),enter:entrance,hide:()=>document.body.classList.toggle('clean'),help:()=>show($('guide')),close:()=>$('guide').close(),back:()=>$('map').close()}
+function moments(){atlas.menu(false);reset();if(document.pointerLockElement)document.exitPointerLock();$('dusk').showModal();score?.level()}
+const actions={nightTrips:moments,duskClose:()=>$('dusk').close(),rain:drizzle,sound:toggleSound,mix:toggleSound,mapBtn:()=>show($('map')),compass:()=>show($('map')),nightBtn:mood,hq:()=>quality(),prev:()=>next(-1),next:()=>next(1),enter:entrance,hide:()=>{document.body.classList.toggle('clean');atlas.menu(false);atlas.refresh()},help:()=>show($('guide')),close:()=>$('guide').close(),back:()=>$('map').close()}
 for(const m of modes)actions[m]=()=>switchTo(m)
 for(const [id,f] of Object.entries(actions))$(id).onclick=f
 const shortcuts={KeyI:'nightTrips',KeyC:'rain',KeyM:'mapBtn',KeyN:'nightBtn',KeyB:'boat',KeyP:'walk',KeyV:'orbit',KeyH:'hide',KeyE:'enter',KeyF:'fly',KeyQ:'hq',Slash:'help',F1:'help',ArrowLeft:'prev',ArrowRight:'next'}
@@ -2535,6 +2726,7 @@ addEventListener('keydown',e=>{
  if(e.code==='PageUp'||e.code==='PageDown'){
   e.preventDefault();if(!e.repeat)floorOfWind((mode==='ambit'?ambit:mode==='winds'?14:0)+(e.code==='PageUp'?1:-1));return
  }
+ if(e.code==='KeyN'&&e.shiftKey&&mode==='orbit'){e.preventDefault();if(!e.repeat)atlas.toggle();return}
  if(!e.repeat&&e.code==='KeyX'){dsSet(!dsOn,true);return}
  if(!e.repeat&&e.code==='KeyR'){shareHere();return}
  if(!e.repeat&&e.code==='KeyJ'){place(mode==='lookout'?36:80);return}

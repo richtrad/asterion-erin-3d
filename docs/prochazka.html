@@ -37,16 +37,46 @@ nav button{padding:7px 10px}
 #cilInfo{display:flex;align-items:center;position:absolute;white-space:nowrap;max-width:min(345px,94vw);background:#081f28f5;border:1px solid #fcdfac73;border-radius:7px;box-shadow:0 3px 14px #00161a72;font-size:13px;padding:6px 11px;gap:9px}
 #cilInfo span{overflow:hidden;text-overflow:ellipsis;border-left:1px solid #ffebc657;padding-left:9px;color:#fff4db}
 #cilInfo b{font-size:12px;letter-spacing:.025em}
+/* Názvosloví na průhledné vrstvě nad městem. Nápisy nepřebírají myš ani dotek. */
+#namesMap,#namesMap *{pointer-events:none;user-select:none}
+#namesMap{position:absolute;inset:0;overflow:hidden;contain:strict}
+.placeName{position:absolute;left:0;top:0;display:block;width:max-content;white-space:nowrap;line-height:1;text-align:center;color:#fff4d8;text-shadow:0 1px 3px #041216,0 1px 7px #03161b,-1px -1px 2px #071f27,1px -1px 2px #071f27,-1px 1px 2px #071f27,1px 1px 2px #071f27}
+.placeName.area{font:600 16px/1.26 Georgia,serif;text-transform:uppercase;letter-spacing:2px;color:#ffe4a8;padding:3px 8px 4px;background:linear-gradient(90deg,transparent,#06212dd4 18%,#06212dd4 82%,transparent)}
+.placeName.area:after{content:"";position:absolute;bottom:0;left:27%;width:46%;height:1px;background:linear-gradient(90deg,transparent,#fae0aa,transparent)}
+.placeName.isle{font:italic 600 15.5px/1.26 Georgia,serif;color:#e3fff6;padding:1px 5px}
+.placeName.site{font:600 12.5px/1.28 "Segoe UI",sans-serif;letter-spacing:.08px;color:#fff3d4;background:#091f2bef;border:1px solid #edcd9080;border-radius:4px;padding:3px 7px 4px;box-shadow:0 2px 6px #031a2290}
+.placeName.site:before,.placeName.site:after{content:"";position:absolute;left:50%;background:#ffdf92;box-shadow:0 0 0 1px #10212bb3}
+.placeName.site:before{bottom:-12px;width:1px;height:11px}
+.placeName.site:after{width:6px;height:6px;margin-left:-2.5px;bottom:-15px;transform:rotate(45deg)}
+#nameGroup{border-color:#e4b45882;gap:0;white-space:nowrap}
+#nameMain{display:flex;align-items:center;gap:7px;color:var(--tea)}
+#nameMain[aria-pressed=true]{color:#102d32;background:#f6d697}
+#nameMain[aria-pressed=true] kbd{color:#102d32;border-color:#102d3259}
+#nameMain kbd{margin:0}
+#nameOpts{padding-inline:9px;min-width:33px;color:#ffdea6}
+#nameOpts svg{vertical-align:middle}
+#nameOpts[aria-expanded=true] svg{transform:rotate(180deg)}
+#namePanel{position:fixed;z-index:7;color:#fff3dd;box-shadow:0 5px 25px #00181eb8;background:#0b252ff7;border:1px solid #caa87085;border-radius:10px;width:234px;max-width:96vw;max-height:70vh;overflow:auto;padding:12px}
+#namePanel .eyebrow{display:block;margin:3px 5px 9px;letter-spacing:1.75px}
+#namePanel label{display:flex;align-items:center;gap:10px;font-size:14px;padding:9px 5px;border-top:1px solid #ffffff20;cursor:pointer}
+#namePanel input{margin:0;width:17px;height:17px;accent-color:#e8c07e;cursor:pointer}
+#namePanel label:hover,#namePanel label:focus-within{color:var(--sea);background:#15414c}
+#namePanel small{color:#b4ccc9;display:block;line-height:1.4;margin:4px 5px 2px}
+@media(max-width:1180px){.bar kbd{display:none}.bar button{padding-inline:10px}}
+@media(max-width:920px){.bar button{padding-inline:7px}.placeName.area{font-size:14px;letter-spacing:1.45px}.placeName.isle{font-size:14px}.placeName.site{font-size:11.5px}}
+@media(max-width:720px){.bar:has(#nameGroup:not([hidden])) button{padding:7px 6px}#nameOpts{min-width:28px}.bar:has(#nameGroup:not([hidden])){gap:4px}.bar:has(#nameGroup:not([hidden])) .pack{padding:2px}.placeName.area{font-size:13px;letter-spacing:1.1px}.placeName.isle{font-size:13.5px}.placeName.site{padding:3px 5px;font-size:11px}}
+@media(max-width:650px){.bar:has(#nameGroup:not([hidden])){max-width:495px;margin-inline:auto}.bar:has(#nameGroup:not([hidden])) .pack:has(#walk){order:-1}.bar:has(#nameGroup:not([hidden])) .pack:has(#prev){order:2}.bar:has(#nameGroup:not([hidden])) .pack:has(#enter){order:3}#nameMain svg{display:none}}
+@media(max-width:384px){.bar:has(#nameGroup:not([hidden])) button{padding-inline:4px;font-size:12px}.bar:has(#nameGroup:not([hidden])) .pack{gap:0}}
 </style></head>
 <body><canvas id="scene" aria-label="Volná procházka po Erinu"></canvas>
-<section id="ui"><div id="cil" hidden aria-hidden="true"><div id="cilInfo"><b></b><span></span></div></div><div id="glass"></div>
+<section id="ui"><div id="namesMap" aria-hidden="true" hidden></div><div id="cil" hidden aria-hidden="true"><div id="cilInfo"><b></b><span></span></div></div><div id="glass"></div>
 <header><div id="brand"><strong>ERIN</strong><span>Zlatá laguna<br><b id="dsYear">848 k. l.</b></span></div>
 <nav><button id="dsBtn" aria-pressed="false"><span id="dsBadge">＋</span>Dvojí svět <kbd>X</kbd></button><button id="dsGo" hidden>K molům</button><button id="nightTrips">Po setmění <kbd>I</kbd></button><button id="mapBtn">Plán <kbd>M</kbd></button><button id="trails">Trasy <kbd>T</kbd></button><button id="nightBtn">Noc <kbd>N</kbd></button><button id="rain" aria-pressed="false">Déšť <kbd>C</kbd></button><button id="sound" aria-pressed="false">Zvuk <kbd>Z</kbd></button><button id="hq">Kvalita</button><button id="help">Ovládání <kbd>?</kbd></button></nav></header>
 <div id="trip" hidden><select id="route" aria-label="Pěší trasa"></select><button id="drive">Vyjít</button><button id="end">Ukončit</button><div id="progress"></div></div>
 <div id="hint">Táhněte myší pro rozhlížení · WASD pro pohyb · Shift pro zrychlení</div>
 <aside id="place"><button type="button" id="copyHere" title="Kopírovat odkaz na pohled · R" aria-label="Kopírovat odkaz na pohled"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 6l1-1 2-2a5.7 5.7 0 018 8l-3 3a5.6 5.6 0 01-8-.3M14 18l-3 3a5.7 5.7 0 01-8-8l3-3a5.6 5.6 0 018 .3"/></svg><span>Odkaz</span></button><div id="label"></div><h1 id="title"></h1><div id="info"></div></aside>
 <div id="cross"></div><canvas id="compass" width="330" height="330" title="Otevřít plán"></canvas>
-<div class="bar"><div class="pack"><button id="prev" title="Předchozí místo">‹</button><button id="next">Další místo <kbd>→</kbd></button></div><div class="pack"><button id="walk">Pěšky <kbd>P</kbd></button><button id="boat">Pramice <kbd>B</kbd></button><button id="fly">Let <kbd>F</kbd></button><button id="orbit">Nadhled <kbd>V</kbd></button></div><div class="pack"><button id="enter">Pod hladinu <kbd>E</kbd></button><button id="hide" title="Skrýt rozhraní · klávesa H">Skrýt <kbd>H</kbd></button></div></div></section>
+<div class="bar"><div class="pack"><button id="prev" title="Předchozí místo">‹</button><button id="next">Další místo <kbd>→</kbd></button></div><div class="pack"><button id="walk">Pěšky <kbd>P</kbd></button><button id="boat">Pramice <kbd>B</kbd></button><button id="fly">Let <kbd>F</kbd></button><button id="orbit">Nadhled <kbd>V</kbd></button></div><div id="nameGroup" class="pack" hidden><button type="button" id="nameMain" aria-pressed="true" aria-controls="namesMap" aria-keyshortcuts="Shift+N" title="Skrýt nebo zobrazit názvy · Shift + N"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 5l5-3 6 3 5-3v13l-5 3-6-3-5 3zM7 2v13m6-10v13"/></svg>Názvy <kbd>⇧N</kbd></button><button type="button" id="nameOpts" title="Vybrat skupiny názvů" aria-label="Vybrat skupiny názvů" aria-controls="namePanel" aria-expanded="false"><svg width="15" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 9l6-6 6 6"/></svg></button></div><div class="pack"><button id="enter">Pod hladinu <kbd>E</kbd></button><button id="hide" title="Skrýt rozhraní · klávesa H">Skrýt <kbd>H</kbd></button></div></div><div id="namePanel" role="group" aria-labelledby="nameCaption" hidden><strong class="eyebrow" id="nameCaption">Názvy v nadhledu</strong><label><input id="nameAreas" type="checkbox" checked>Čtvrti</label><label><input id="nameIsles" type="checkbox" checked>Ostrovy a plošiny</label><label><input id="nameSites" type="checkbox" checked>Významné budovy</label><small>Přibližte si město kolečkem nebo dvěma prsty pro další názvy.</small></div></section>
 <dialog id="map"><div id="head"><h2>Plán Erinu</h2><button id="dsMapBtn">Přidat Dvojí svět</button><button id="back">Zavřít ×</button></div><div id="layout"><div><canvas width="1960" height="1300" id="chart"></canvas><p class="note">Kliknutím na bod otevřete zastávku. Kliknutí mimo bod přenese na nejbližší volnou plochu nebo do člunu. Zlatě je vyznačen Mořský oblouk.</p></div><div><input id="search" placeholder="Hledat místo nebo čtvrť" type="search"><div id="list"></div></div></div></dialog>
 <dialog id="dusk"><button id="duskClose" style="float:right">Zavřít ×</button>
 <div class="eyebrow">Šest zastavení v Erinu</div><h2>Po setmění</h2>
@@ -56,6 +86,7 @@ nav button{padding:7px 10px}
 <p><b>R</b> zkopíruje veřejný odkaz na aktuální místo se směrem pohledu, počasím a denní dobou. Hlasitost si každý návštěvník volí sám.</p><div id="settings"><button id="mix">Zapnout zvuk</button><label for="volume">Hlasitost</label><input id="volume" type="range" min="0" max="100" step="1" value="60"><output id="loud" for="volume">60 %</output></div>
 <p><b>I</b> nabídne šest nočních zastavení. <b>N</b> střídá noc, den a soumrak. <b>C</b> přepíná noční déšť. <b>Z</b> vypíná i zapíná zvuk. <b>G</b> porovná noc s jemnou září a bez ní ve vyvážené nebo jemné kvalitě pod výškou 470 m.</p>
 <p><b>O</b> přenese do otevřené lodi Siaronova chrámu a zpět k jeho úpatí. <b>Page Up / Down</b> střídá jednotlivé ochozy. <b>Z</b> zapne okolní zvuky i zvonkohru. Na plánu jsou vstupy 33, 74 a 111.</p><p><b>W A S D</b> nebo šipky nahoru a dolů ovládají pohyb. Držte <b>Shift</b> pro zrychlení. Táhněte myší pro otáčení, dvojklik zachytí kurzor, Esc jej uvolní. Šipky do stran přepnou zastávku.</p>
+<p>V nadhledu tlačítkem <b>Názvy</b> nebo zkratkou <b>Shift + N</b> zapnete a vypnete popisky. Šipka vedle tlačítka umožní zvlášť vybrat čtvrti, ostrovy a plošiny nebo významné budovy. Při přiblížení přibudou podrobnosti. Kliknutí prochází přes nápisy na místo pod nimi.</p>
 <p><b>P</b> postaví na nejbližší volné místo na pevnině. <b>B</b> přenese na vodu. <b>F</b> uvolní let, mezerník stoupá a Ctrl klesá. <b>V</b> otevře nadhled. Klikněte nebo klepněte na ulici, most či molo a pokračujte pěšky. U domu vybereme blízké volné místo. Na splavné vodě nastoupíte do pramice. <b>V</b> vás po přesunu vrátí do stejného záběru. V nadhledu tažením otáčíte město, kolečkem přibližujete a pravým tlačítkem posouváte střed. Opakované V střídá pohledy.</p>
 <p><b>M</b> otevře plán s vyhledáváním. <b>E</b> vede do podmořského sálu chrámu Dvou světů a zpátky. <b>Q</b> mění kvalitu, <b>H</b> skryje a vrátí rozhraní. <b>R</b> vrátí na začátek zastávky.</p>
 <p><b>L</b> objedná převoz mezi Jižním nábřežím a Dragovým molem. Stejnou klávesou jej pozastavíte. Od Dragova mola vede cesta pod domem přes sad ke Skleněné stráni. V průchodu vejděte doprava do hospody. U západní stěny jsou schody k čajovně a terase. <b>J</b> vede k Bdělosti a zpátky. <b>U</b> přepíná patra Prosperity, <b>K</b> u paláce nabízí vstup do sklepní části s upozorněním na děj. Patra a sál rady najdete také přes M.</p>
@@ -66,4 +97,4 @@ nav button{padding:7px 10px}
 <div id="wait"><small class="eyebrow">Tara · Zlatá laguna</small><h1>ERIN</h1><i></i><span>Rozbaluji podklady…</span></div>
 
 <script>window.addEventListener('error',e=>document.querySelector('#wait span').textContent=e.message)</script>
-<script src="js/three.js?v=ad182106a7bede"></script><script src="js/erin.js?v=7c625afd42f51a"></script></body></html>
+<script src="js/three.js?v=ad182106a7bede"></script><script src="js/erin.js?v=ec5f92f1fa41f9"></script></body></html>

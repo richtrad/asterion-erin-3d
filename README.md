@@ -10,6 +10,8 @@ Pracovní 3D rekonstrukce Erinu na konci roku 848 k. l. pro autory, vypravěče 
 
 [V nadhledu](https://richtrad.github.io/asterion-erin-3d/prochazka.html#v1) namiř myší na místo. Značka ukáže, kde začneš pěšky nebo v pramici. Klikni na ulici, most, molo či průplav. U vybraného domu hledáme nejbližší volný prostor. Na telefonu stačí klepnout. Klávesou **V** nebo tlačítkem **Nadhled** se po přesunu vrátíš do stejného záběru.
 
+Tlačítko **Názvy** nebo **Shift + N** přepíná popisky. Šipkou vedle něj si vybereš čtvrti, ostrovy a plošiny nebo významné budovy. Při přiblížení se ukážou i menší místa. Nastavení si pamatuje prohlížeč, pokud umožňuje místní ukládání. Nápisy patří k místům v rekonstrukci, včetně staveb s odhadnutou polohou. Při vypnutí Dvojího světa zmizí i jeho názvy.
+
 Tažením otáčíš pohled, pravým tlačítkem posouváš střed, kolečkem přibližuješ. Při dalším stisku V se střídají vyhlídky.
 
 ## Dvojí svět můžete zapnout i vypnout
@@ -57,6 +59,7 @@ Ve složce [docs](docs) je prohlížeč a model pro web. Online verze čte kompr
 | X | Zapnout nebo vypnout Dvojí svět. |
 | M, T, mezerník | Plán s přenosem na místa, výběr trasy a její pozastavení. |
 | P, B, L | Chůze, člun a převoz k plošinám. |
+| Shift + N | Zapíná a vypíná názvy v nadhledu. Samotné N mění denní dobu. |
 | V, F | Nadhled a volný let. V letu stoupáš mezerníkem a klesáš přes Ctrl. |
 | N, I, Z, C | Čas dne, noční výlety, místní zvuky a déšť. |
 | O, Page Up, Page Down | Otevřená loď Siaronova chrámu a jeho ochozy. |
