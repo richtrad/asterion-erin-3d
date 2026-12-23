@@ -6,11 +6,17 @@ Pracovní 3D rekonstrukce Erinu na konci roku 848 k. l. pro autory, vypravěče 
 
 ![Procházka po Mořském oblouku](docs/dilo/oblouk.jpg)
 
+## Od karet na vodě až do paláců
+
+Na [Vodním trhu](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m126) přepni klávesou N čas až na noc. Místo stánků s rybami a zeleninou uvidíš mezi kánoemi večerní společnost. Se zvukem zapnutým přes Z uslyšíš, kde hrají hudebníci.
+
+Do [Butrymského paláce](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m21) se jde branou do dvora. Vpravo je starší rodová svatyně. Vlevo od dveří velkého sálu vedou schody ke dvěma galeriím. U [Sileziů](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m36) má dům z ulice jen malá okna. Projdi branou a ohlédni se, jak jiné je totéž průčelí ze dvora. Všech pět úrovní arkád je přístupných.
+
 ## Od mola až na střechu
 
 Začni na [Dragově plošině za soumraku](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m99d). Za schody projdi domem do sadu. Cesta ke Skleněné stráni vede napříč dvorem. Klávesou T se dají vybrat dílčí cesty. Z [terasy](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m122d) se po schodech vrátíš do čajovny a hospody.
 
-Procházka obsahuje 123 zastávek, 24 tras a 71 pohledů. [Prameny a upřesnění](Prameny.md) rozlišují údaje z knih a výtvarné odhady.
+Procházka obsahuje 138 zastávek, 28 tras a 85 pohledů. [Prameny a upřesnění](Prameny.md) rozlišují údaje z knih a výtvarné odhady.
 
 ## Stažení
 

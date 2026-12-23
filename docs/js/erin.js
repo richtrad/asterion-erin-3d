@@ -4,7 +4,7 @@ const $=q=>document.getElementById(q),canvas=$('scene'), meta=$('info'), V=(x,y,
 const meter=$('wait').querySelector('span')
 if(location.protocol==='file:')throw Error('Pro spuštění z disku použijte soubor Erin.html z vydání na GitHubu.')
 if(!window.DecompressionStream)throw Error('Je potřeba aktuální prohlížeč s podporou rozbalování gzip.')
-let total=0;const limit=43070592
+let total=0;const limit=46265431
 async function rozbalit(url){
  const r=await fetch(url,{credentials:'omit'})
  if(!r.ok)throw Error('Data modelu se nenačetla ('+r.status+'). Obnovte stránku.')
@@ -16,7 +16,7 @@ async function rozbalit(url){
  return new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 meter.textContent='Načítám model města…'
-const [buffer,data]=await Promise.all([rozbalit('data/model.bin?v=19e7689f54e2ae'),rozbalit('data/mesta.bin?v=2dd55dc634e831')])
+const [buffer,data]=await Promise.all([rozbalit('data/model.bin?v=76934d7e392154'),rozbalit('data/mesta.bin?v=81da35ba684e70')])
 $('wait').querySelector('span').textContent='Připravuji ulice a stíny…'
 const D=JSON.parse(new TextDecoder().decode(data))
 const scale=1.6, W=(x,z,h)=>V((x-600)*scale,h,(z-400)*scale)
@@ -226,7 +226,12 @@ surface.onBeforeCompile=shader=>{
     if(k==8.||k==11.)grainy*=.86+.233*grain(q*6.53);
   } else if(k==9.||k==14.){
     float g=.28*grain(q*.019)+.29*grain(q*.154)+.24*grain(q*.73)+.19*grain(q*2.7);
-    grainy*=.51+.76*g;alb=mix(alb,vec3(.195,.143,.055),.29*smoothstep(.41,.72,g));
+    vec2 blades=wp.xz*mat2(.81,.539,-.531,.812);
+    float tufts=.421*grain(blades*vec2(23.41,36.16))+.579*grain(blades*vec2(7.23,11.76));
+    float tips=1.-smoothstep(.027,.109,length(fwidth(blades)));
+    grainy*=(.446+.867*g)*mix(1.,.51+tufts,tips);
+    alb=mix(alb,vec3(.195,.143,.055),.34*smoothstep(.41,.72,g));
+    alb*=mix(vec3(1.),vec3(.83,.927,.767)+tufts*vec3(.317,.138,.268),tips);
   } else if(k==12.){spec=.661;}
   else if(k==19.||k==20.){
    vec2 st=aw.y>.76?lp.xz:(abs(dFdx(lp.x))+abs(dFdy(lp.x))>abs(dFdx(lp.z))+abs(dFdy(lp.z)))?lp.xy:lp.zy;
@@ -264,8 +269,40 @@ surface.onBeforeCompile=shader=>{
   bool oldCity=lightBits.x<.5;
   if(afterDusk<.5){
   if(length(wp.xz-vec2(491.2,264.))<18.&&wp.y<0.)outgoingLight+=alb*vec3(.69,.43,.251);
+  // Oprýskané zdivo kaple má vysoké úzké otvory překryté prkny.
+  vec2 aisle=vec2(wp.x+439.27,wp.z+246.253);
+  if(abs(aisle.x)<6.13&&abs(aisle.y)<3.171&&wp.y<11.27&&k!=17.&&k!=21.){
+    float band0=fract(aisle.x*.44+wp.y*.216+aisle.y*.107);
+    float ray=1.-smoothstep(.0,.064,abs(.5-band0));
+    float pool0=exp(-length(aisle-vec2(4.899,0.))*.83)*.51;
+    float entry0=exp(-length((aisle+vec2(6.11,0.))*vec2(.55,.74)));
+    outgoingLight*=vec3(.39,.455,.493)+vec3(.411,.414,.362)*entry0;
+    outgoingLight+=alb*(vec3(.31,.213,.102)*pool0+vec3(.191,.168,.104)*ray*max(.0,.56-abs(aisle.x)*.084));
+  }
   float lit=oldCity&&rnd(floor(wp.xz*.19))<.88?.065:1.;
-  if(k==21.)outgoingLight+=vec3(3.9,3.98,4.);
+  // Viditelné protější průčelí. U vzdálených domů nahradíme samostatné okenice
+   // kresbou v metrické síti stěn, aby v denním světle nezůstaly holé štíty.
+   if(lightBits.w>2.5&&lightBits.w<3.5&&abs(N.y)<.13&&k!=4.){
+    bool gable=abs(lp.z)>5.92;
+    float pitch=lightBits.x==3.?3.04:oldCity?3.35:lightBits.x==2.?3.68:3.21;
+    float x0=gable?lp.x/3.01:lp.z/2.709+.5;
+    float y0=lp.y<3.86?.27*(lp.y-1.83):(lp.y-5.935)/pitch;
+    vec2 hPos=vec2(x0,y0);
+    vec2 rel=fract(hPos+.5)-.5,edge=abs(rel);
+    float cover=1.-smoothstep(.067,.42,length(fwidth(hPos)));
+    float frame=1.-smoothstep(.209,.249,max(edge.x,edge.y*.64));
+    float inner=1.-smoothstep(.151,.181,max(edge.x,edge.y*.623));
+    float shade=rnd(floor(hPos+.5)+vec2(lightBits.y,13.7));
+    float bars=1.-.52*max(1.-smoothstep(.004,.028,edge.x),1.-smoothstep(.004,.017,abs(edge.y-.084)));
+    vec3 paneTint=vec3(.039,.079,.114)*(.71+.49*shade)*(.79+.49*rel.y)*bars;
+    float proj=1.-smoothstep(.022,.056,abs(rel.y+.301));
+    outgoingLight=mix(outgoingLight,outgoingLight*.353+vec3(.082,.055,.036),frame*cover);
+    outgoingLight=mix(outgoingLight,paneTint,inner*cover);
+    outgoingLight+=vec3(.116,.091,.058)*cover*proj*(1.-smoothstep(.182,.247,edge.x));
+    float band=1.-smoothstep(.012,.036,abs(rel.y+.448));
+    outgoingLight*=1.-cover*.161*band;
+   }
+   if(k==21.)outgoingLight+=vec3(3.9,3.98,4.);
   if(k==17.)outgoingLight+=vec3(1.44,.681,.18);
   // Reflected skylight falls off under the arcades. Soft contact shading at the
   // wall bases and window reveals, using local dimensions in metres.
@@ -310,7 +347,7 @@ surface.onBeforeCompile=shader=>{
    if(panel==18.)chance=oldCity?.22:.68;
    if(h<6.88)chance*=oldCity?.29:piers?.74:1.28;
    // Vzdálené domy bez geometrie oken. Vzor z lokálních rozměrů řadových domů.
-   if(lightBits.w>2.5&&abs(N.y)<.13&&k!=4.){
+   if(lightBits.w>2.5&&lightBits.w<3.5&&abs(N.y)<.13&&k!=4.){
     bool gable=abs(lp.z)>5.92;
     float pitch=piers?3.04:oldCity?3.35:district==2.?3.68:3.21;
     float x0=gable?lp.x/3.01:lp.z/2.709+.5;
@@ -473,6 +510,9 @@ function cull(camera,reflected){
  const near=reflected?.12:[.195,riding?.72:.54,1.31][performanceMode],medium=reflected?.318:[.265,.513,1.18][performanceMode],eye=camera.position
  const vx=eye.x-851.2,vz=eye.z+107.2,dr=Math.hypot(vx,vz)
  const distantWalk=mode==='ambit'||mode==='walk'||mode==='winds'
+ const inCourts=!reflected&&(
+  (eye.y>8.85&&eye.y<23.2&&Math.abs(eye.x-572.8)<19.366&&Math.abs(eye.z-225.6)<9.3)||
+  (eye.y>8.8&&eye.y<21.2&&eye.x> -467.244&&eye.x< -435.314&&eye.z< -253.37&&eye.z> -268.56))
  const compact=performanceMode<2 && distantWalk && !reflected && dr<135
  const inMotion=compact&&(keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD')||keys.has('ArrowUp')||keys.has('ArrowDown')||walking||turnX!==0||turnY!==0)
  const within=dr<15.9 && eye.y<77.4 && eye.y>3.24
@@ -483,6 +523,7 @@ function cull(camera,reflected){
  for(let b of queue)b.count=0
  vis=0
  for(const s of batches){
+  if(evening ? /^(Den na vodě • |Trh ve dne • )/.test(s.name) : s.name.startsWith('Večer na vodě • '))continue
   let end=s.z
   if(reflected||performanceMode<2){
    const j=reflected?0:performanceMode
@@ -497,6 +538,7 @@ function cull(camera,reflected){
    if(evening&&o.night)continue
    if(o.packed)o.mat=evening?o.folded:o.open
    const sp=o.sphere,dist=Math.max(0,sp.center.distanceTo(eye)-sp.radius*.66)
+   if(inCourts&&dist>96&&sp.radius<122)continue
    if(dist>end||!s.terrain&&dist>(reflected?423:[371,813,1810][performanceMode])&&Math.abs(eye.y)<20&&!/chrám|Chrám|Pobřeží|hrad|hradby|radnice|vížka|pevnost/.test(s.name)||reflected&&dist>Math.max(1275,eye.y+1750)&&!s.terrain)continue
    if(reflected&&dist>59&&/Za portálem|Obyvatel|Dřevina|Ulice/.test(s.name))continue
    if(performanceMode===0&&dist>39&&/Za portálem|Obyvatel|Ulice/.test(s.name))continue
@@ -505,6 +547,11 @@ function cull(camera,reflected){
    const proxy=reflected||!seen,d=proxy?Math.max(dist,s.r1*1.3):dist
    let limit=s.r1*near,far=s.r2*medium
    if(s.wind && !reflected){
+    // Z nadhledu nad parkem musí být vidět i ustoupené ochozy mezi pilíři.
+    if(!distantWalk&&dr<480&&!s.statue){
+     if(s.name.includes('Arkády')||s.name.includes('Sloup')||s.blade)far=Math.max(far,465)
+     if(s.blade||s.pierced)limit=Math.max(limit,275)
+    }
     const x=sp.center.x-851.2,z=sp.center.z+107.2,min=sp.center.y-sp.radius,max=sp.center.y+sp.radius
     if(!sh && !s.blade){
      // Z ochozů není přes kamenné desky vidět do vyšších a nižších pater.
@@ -548,7 +595,7 @@ function shadow(){
   sun.position.copy(ctr).addScaledVector(sunAxis,Math.max(321,extent*1.63))
   Object.assign(sun.shadow.camera,{left:-extent,right:extent,bottom:-extent,top:extent,near:3,far:Math.max(662,extent*3.6)})
   sun.shadow.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true
-  sun.shadow.normalBias=Math.max(.041,extent/3500);sun.shadow.bias=-Math.max(.000039,extent/sun.shadow.mapSize.x*.000097)*(evening?1.7:1)
+  sun.shadow.normalBias=Math.max(.056,extent/3010);sun.shadow.bias=-Math.max(.000076,extent/sun.shadow.mapSize.x*.000135)*(evening?1.35:1)
  }
 }
 // Depth-based contact shadows in metres. The colour and depth belong to this frame.
@@ -808,7 +855,7 @@ for(const s of batches){
   m.tint.setUsage(DynamicDrawUsage);m.geometry.setAttribute('quarterSeed',m.tint)
  }
  const lantern=s.name.startsWith('Ulice • lampa'),actor=/^Obyvatel/.test(s.name)
- const sign=s.name.startsWith('Zářící'),boat=/^(Člun |Obchodní loď )/.test(s.name)
+ const sign=s.name.startsWith('Zářící'),boat=/^(Člun |Obchodní loď |Den na vodě • |Večer na vodě • )/.test(s.name)
  for(const ob of s.objs){
   const matrix=ob.open.elements,x=matrix[12],y=matrix[13],z=matrix[14]
   const u=quarter(x,z),old=u===0
@@ -830,10 +877,10 @@ for(const s of batches){
   if(ob.night||ob.out)continue
   if(sign)sources.signs++
   if(boat&&s.name.startsWith('Člun')){
-    const market=x>-739&&x<-638&&z>-8&&z<126
-    if(market?seed%5!==0:seed%4===0||Math.abs(x+13.31)<.12&&Math.abs(z-296.82)<.15){
+    const market=s.name.startsWith('Člun 1.')||x>-739&&x<-638&&z>-8&&z<126
+    if(market?(s.name.startsWith('Člun 1.')||seed%5!==0):seed%4===0||Math.abs(x+13.31)<.12&&Math.abs(z-296.82)<.15){
      const type=+s.name.slice(5,6),axis=type===1?1.72:2.81
-     floatLamp(x+axis*matrix[0],type===1?1.22:type===0?1.35:1.75,z+axis*matrix[2],ob,market?.181:.219,market&&seed%9===1?1:market&&seed%8===1?2:0)
+     floatLamp(x+axis*matrix[0],type===1?1.348:type===0?1.35:1.75,z+axis*matrix[2],ob,market?.304:.219,market&&seed%9===1?1:market&&seed%8===1?2:0)
     }
   }
   if(s.name.startsWith('Ulice • stan ')&&!old)kiosk.push([x,y,z,seed])
@@ -936,7 +983,7 @@ const distantLights=new Points(sparks,new ShaderMaterial({transparent:true,blend
  }`}))
 distantLights.frustumCulled=false;distantLights.renderOrder=3;town.add(distantLights)
 // Drobné olejové lucerny trhovců. Při plavbě se zdvihají spolu s lodním trupem.
-const candles=new Group(),amberBody=new CylinderGeometry(.086,.114,.288,8),hood=new CylinderGeometry(.05,.155,.14,8)
+const candles=new Group(),amberBody=new CylinderGeometry(.112,.127,.281,8),hood=new CylinderGeometry(.05,.155,.14,8)
 const candleMetal=new MeshLambertMaterial({color:0x492609})
 const nightGlass=new ShaderMaterial({uniforms:{packNight:packedNight,t:nightTime},
  vertexShader:`varying vec3 tint;varying vec3 uvw; void main(){
@@ -1230,7 +1277,7 @@ function prepareSound(){
   wave.start(t);wave.stop(t+len+.03)
  }
  const steps=[0,7,10,14,15,12,7,3,5,12,7,10,5,3,2,-5]
- let larkAt=0,workAt=0,last=0,stride=0,leg=0,waterAt=0,storyAt=0,chimeAt=0,stringsAt=0,creakAt=0,wetAt=0,motif=0
+ let drumAt=0,bar=0,larkAt=0,workAt=0,last=0,stride=0,leg=0,waterAt=0,storyAt=0,chimeAt=0,stringsAt=0,creakAt=0,wetAt=0,motif=0
  const prev=V(0,0,0)
  let env={}
  function field(){
@@ -1238,12 +1285,12 @@ function prepareSound(){
   const t=ac.currentTime,pt=cam.position,x=pt.x,z=pt.z
   const ds=prev.distanceTo(pt);prev.copy(pt)
   const day=period===0
-  if(ds<2.1&&!modal()&&['walk','study','top','ambit','winds','council','roofs','attic','cellar','caj','stran'].includes(mode))stride+=ds
+  if(ds<2.1&&!modal()&&['walk','study','top','ambit','winds','council','roofs','attic','cellar','caj','stran','rod1','rod2','sil1','sil2','sil3','sil4'].includes(mode))stride+=ds
   if(t-last<.068)return
   last=t
   const close=(a,b,r)=>{const d=Math.hypot(x-a,z-b)/r;return Math.max(0,1-d*d)**2}
   const area=quarter(x,z),platform=area===3,old=area===0
-  const market=close(-682,68,100),bells=close(851,-108,113)
+  const market=close(-682,68,116),hall=close(-766.4,70.4,31),bells=close(851,-108,113)
   const insideRoom=['cellar','lower','attic','study','top','council','caj'].includes(mode)||(skUv(x,z)&&pt.y<12.5&&!(mode==='stran'&&z>484.4))||D.S.some(([,a,b,w,h,r])=>{
    const dx=x-a,dz=z+b
    return pt.y<20&&Math.abs(Math.cos(r)*dx-Math.sin(r)*dz)<w*.5-.38&&Math.abs(Math.sin(r)*dx+Math.cos(r)*dz)<h*.5-.8
@@ -1261,8 +1308,8 @@ function prepareSound(){
   const boat=mode==='boat'
   const alley=close(530,264,11)
   const alive=(old&&!day?.017:platform?.08:area===4?1:area===2?.62:area===5?.11:.32)
-  const party=close(651,174,16),tavern=Math.max(close(45,235,27),close(-384,256,31),close(-254,-74,26),close(-27,474,33))
-  const voices=Math.max(market,alive,party*.77,tavern*.835)*(insideRoom&&!party&&!tavern?.175:1)*altitude*(rainy?.67:1)*(1-bells)
+  const party=Math.max(close(651,174,16),close(-451.2,-254.4,22)),tavern=Math.max(close(45,235,27),close(-384,256,31),close(-254,-74,26),close(-27,474,33))
+  const voices=Math.max(market,alive,party*.77,tavern*.835,hall*(day?1.32:.11))*(insideRoom&&!party&&!tavern?(hall>.1?(day?.92:.16):.175):1)*altitude*(rainy?.67:1)*(1-bells)
   const surf=canal*(insideRoom?.15:1)*altitude
   const wind=(insideRoom?.16:1)*(.87+.22*Math.sin(t*.723)+.085*Math.sin(.28*t))*(.8+Math.min(.84,pt.y*.014))*(1-.64*alley)
   const set=(p,x,lag=.52)=>p.setTargetAtTime(x,t,lag)
@@ -1341,7 +1388,18 @@ function prepareSound(){
    if(Math.random()<.38)note(output,f*1.5,t+.134,3.1,.027*Math.sqrt(bells),-p)
    hit(3860,1760,1.46,t,.061,.042*bells,p,.001)
   }
-  const music=Math.max(party,market*.9,tavern*.7,area===4?.49:0)*altitude
+  const fair=market*(day?.083:1.04)*(rainy?.52:1)
+  const music=Math.max(party,fair,tavern*.7,area===4?.49:0)*altitude
+  env.hala=hall;env.slavnost=fair
+  if(!day&&t>drumAt&&fair>.28){
+   const b=bar++%12,mid=[0,5,7,10].includes(b)
+   drumAt=t+.193+(b===11?.386:0)
+   if(b===11&&Math.random()<.54)drumAt+=.386*3
+   const p=Math.sin(yaw-.68)*.53,base=mid?192:276
+   note(output,base,t,mid?.323:.158,.071*fair,p,mid?89:161)
+   hit(mid?230:447,mid?133:347,1.27,t,.17,.126*fair,p,.003)
+   if(!mid)hit(5070,2223,.49,t+.013,.105,.068*fair,-p,.003)
+  }
   if(t>stringsAt&&music>.14){
    const i=(motif++)%steps.length,hz=146.832*Math.pow(2,steps[i]/12),p=-.4+.23*Math.cos(.5*t)
    stringsAt=t+([3,5,7,14,15].includes(i)?.772:.386)+(i===15?rnd(2,6):0)
@@ -1464,9 +1522,151 @@ function skPohyb(p){
 }
 
 
+
+// Dvě dlouhá mramorová ramena podél západního boku paláce.
+const rodPatra=['walk','rod1','rod2']
+const rodXY=(x,z)=>[x+451.2,-z-254.4]
+function rodUv(x,z){
+ const [u,v]=rodXY(x,z)
+ return u>=-17.02&&u<=18.671&&v>=-14.739&&v<=15.34
+}
+function rodSchod(u,v){
+ if(u>-12.725||u< -16.077||v< -1.43||v>14.12)return null
+ const t=clamp((v-.472)/11.916,0,1)
+ if(v>12.66)return 1
+ return u< -14.53?t:2-t
+}
+function rodValid(x,z,m){
+ const [u,v]=rodXY(x,z),a=Math.abs(u),base=m==='walk',lvl=rodPatra.indexOf(m)
+ const bl=(X,Y,w,d)=>Math.abs(u-X)<w/2&&Math.abs(v-Y)<d/2
+ if(!base&&(v< -1.419||v>14.0||u< -16.069||u>16.01))return false
+ if(v< -2.556){
+  if(v< -12.77&&a>1.615)return false
+  if(v< -10.783&&a>1.594&&a<2.433)return false
+  if(a<1.6)return true
+  if(u< -5.002)return false
+  if(a>2.669&&a<3.916&&(Math.abs(v+10.193)<.547||Math.abs(v+3.681)<.625))return false
+  if(u>5.122){
+   // Osa kaple od dvora k dřevěnému oltáři a bočnímu vstupu.
+   const c=-8.147-v,d=u-11.93
+   if(c< -4.18)return false
+   if(d< -5.729)return Math.abs(c)<.713
+   if(d< -4.085&&Math.abs(c)>.548)return false
+   if(c>2.748){
+    if(c>4.702)return false
+    if(c<3.984)return Math.abs(d-4.097)<.536
+    return d>2.529&&d<5.641
+   }
+   if(c< -2.771||d>5.616)return false
+   if(d>4.093&&Math.abs(c)<2.614)return false
+   if(Math.hypot(d-3.574,c)<.891)return false
+  }
+  return true
+ }
+ if(v< -1.414)return base&&a<1.311
+ if(u< -12.015){
+  const door=Math.abs(v-(lvl===1?13.39:-.523))<.561
+  if(u>=-12.781)return door
+  if(u< -16.052||v>14.05||v< -1.386)return false
+  if(lvl===1&&v>12.82)return true
+  if(lvl===0&&v<.051)return true
+  if(lvl===2&&v<.036)return true
+  if(Math.abs(u+14.516)<.428)return false
+  if(u< -14.516)return lvl===0||(lvl===1&&v>=5.417)
+  return lvl===2||(lvl===1&&v>=5.417)
+ }
+ if(u>16.011||v>14.091)return false
+ if(!base&&a<7.926)return false
+ if(a>6.795&&a<8.231)for(let i=-2;i<=2;i++)if(Math.abs(v-(6.43+4.01*i))<.728)return false
+ if(bl(0,-.887,4.282,2.494)&&a>1.309)return false
+ if(base&&a<7.159&&v>10.909)return false
+ if(base)for(const [X,Y]of [[-9.51,5.184],[10.146,8.084],[10.833,7.281],[5.807,9.413],[-5.177,9.645]])if(Math.hypot(u-X,v-Y)<.524)return false
+ if(u>9.937){
+  for(let i=0;i<5;i++){
+   const Y=-1.582+4.01*i
+   if(Math.abs(v-Y)<(u<11.148?.995:.475))return false
+  }
+  if(u>11.721&&u<15.44&&v> -1.28)for(let i=0;i<4;i++)if(bl(13.612,.424+i*4.01,2.208,1.81))return false
+ }
+ return true
+}
+function rodEye(x,z,m){
+ const [u,v]=rodXY(x,z),r=rodSchod(u,v),j=rodPatra.indexOf(m)
+ if(r!==null&&!(v<.056&&j!==1))return eye+.072+6.14*r
+ return eye+(v< -2.516?.04:.082)+j*6.14
+}
+function rodMove(p){
+ const [u,v]=rodXY(p.x,p.z)
+ const r=rodSchod(u,v)
+ if(r!==null&&v>=.1){
+  const a=rodPatra[Math.round(r)]
+  if(a&&a!==mode){
+   mode=a
+   const label=['Přízemí · aula','První galerie','Horní galerie'][rodPatra.indexOf(mode)]
+   name('Butrymský palác',label,'Butrymský ostrov')
+   toast(label,1600)
+  }
+ }
+ p.y=rodEye(p.x,p.z,mode)
+}
+
+
+
+// Palác Sileziů. Podesty v lichých podlažích jsou na severu, v sudých na jihu.
+const silPatra=['walk','sil1','sil2','sil3','sil4']
+const silXY=(x,z)=>[x-572.8,225.6-z]
+function silUv(x,z){
+ const [u,v]=silXY(x,z)
+ return Math.abs(u)<=20.42&&Math.abs(v)<=13.46
+}
+function silClimb(u,v,l){
+ const t=clamp((v+4.092)/8.184,0,1)
+ if(u>=-15.195||Math.abs(v)>4.125)return l
+ return u< -17.01?(l<2?0:2)+t:(l<3?2:4)-t
+}
+function silValid(x,z,m){
+ const [u,v]=silXY(x,z),a=Math.abs(u),b=Math.abs(v),l=silPatra.indexOf(m)
+ const sl=(l%2?5.653:-5.653)
+ if(l===0&&v< -8.004)return a<1.393
+ if(u< -14.049){
+  if(u< -18.85||b>6.818)return false
+  if(u>=-15.413)return Math.abs(v-sl)<.709
+  if(b>4.403)return (v>0)===(l%2===1)
+  if(Math.abs(u+17.008)<.428)return false
+  if(u< -17.01)return l!==4&&((l%2===1&&v>-.88)||(l%2===0&&v<.88))
+  return l!==0&&((l%2===1&&v>-.88)||(l%2===0&&v<.88))
+ }
+ if(a>14.064||b>8.029)return false
+ if(l>0&&a<12.432&&b<6.45)return false
+ if(Math.abs(a-12)<.66&&Math.abs(v-3*Math.round(v/3))<.66&&b<6.671)return false
+ if(Math.abs(b-6)<.66&&a<12.661&&Math.abs((u+12)-24/7*Math.round((u+12)*7/24))<.686)return false
+ if(!l){
+  if(Math.hypot(a-10.16,b-4.46)<1.056)return false
+  if(Math.abs(a-8.97)<2.133&&b>7.523)return false
+  if(Math.hypot(u+8.054,v-6.383)<.491||Math.hypot(u-13.28,v-1.441)<.47)return false
+ }
+ return true
+}
+function silEye(x,z,m){
+ const [u,v]=silXY(x,z),l=silPatra.indexOf(m)
+ return eye+(v< -10?.0:.077)+4.18*silClimb(u,v,l)
+}
+function silMove(p){
+ const [u,v]=silXY(p.x,p.z)
+ const m=silPatra[Math.round(silClimb(u,v,silPatra.indexOf(mode)))]
+ if(m!==mode){
+  mode=m
+  const n=silPatra.indexOf(m),label=n?n+'. patro · ochoz':'Přízemí · dvůr'
+  name('Palác Sileziů',label,'Staré město')
+  toast(label,1600)
+ }
+ p.y=silEye(p.x,p.z,mode)
+}
+
+
 // Odkaz pro autory je uložen pouze za znakem #. Hodnoty z odkazu ověřujeme před vstupem.
 const shareBase='https://richtrad.github.io/asterion-erin-3d/prochazka.html'
-const shareModes=['walk','boat','fly','orbit','lookout','study','top','attic','roofs','winds','council','ambit','lower','caj','stran']
+const shareModes=['walk','boat','fly','orbit','lookout','study','top','attic','roofs','winds','council','ambit','lower','caj','stran','rod1','rod2','sil1','sil2','sil3','sil4']
 function addressHere(){
  if(mode==='cellar')return shareBase+'#m87'
  const n=shareModes.indexOf(mode)
@@ -1521,8 +1721,10 @@ const stops=D.stops, views=D.views,keys=new Set(),modes=['walk','boat','fly','or
 const bits=name=>{const s=atob(D[name]);D[name]=null;return Uint8Array.from(s,c=>c.charCodeAt(0))}
 const land=bits('pesky'),sea=bits('lod'),eye=D.H+1.68
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=Math.hypot
-function levelMode(j){return ({'-1':'lower','-2':'lookout','-3':'study','-4':'top','-5':'attic','-6':'winds','-7':'roofs','-8':'council','-9':'caj','-10':'stran',2:'boat'})[j]||'walk'}
+function levelMode(j){return ({'-1':'lower','-2':'lookout','-3':'study','-4':'top','-5':'attic','-6':'winds','-7':'roofs','-8':'council','-9':'caj','-10':'stran','-11':'rod1','-12':'rod2','-13':'sil1','-14':'sil2','-15':'sil3','-16':'sil4',2:'boat'})[j]||'walk'}
 function highEye(m,z,x=cam.position.x){
+ if(silPatra.includes(m)&&silUv(x,z))return silEye(x,z,m)
+ if(rodPatra.includes(m)&&rodUv(x,z))return rodEye(x,z,m)
  if(skPatra.includes(m))return walkEye(x,z,m)
  if(m==='lower')return -8.02
  if(m==='boat')return 1.48
@@ -1588,6 +1790,8 @@ function floorOfWind(j){
  try{history.replaceState(null,'','#o'+(j+1))}catch(e){}
 }
 function valid(x,z,m=mode){
+ if(silPatra.includes(m)&&silUv(x,z))return silValid(x,z,m)
+ if(rodPatra.includes(m)&&rodUv(x,z))return rodValid(x,z,m)
  if(skPatra.includes(m)&&skUv(x,z)){const sv=skValid(x,z,m);if(sv!==null)return sv}
  if(m==='walk'&&Math.hypot(x-851.2,z+107.2)<25.83)return shrine(x,z)
  if(!['walk','lower','boat','fly'].includes(m))return levelValid(x,z,m)
@@ -1679,7 +1883,9 @@ function advance(dt){
   if(valid(p.x,p.z+z)){p.z+=z;moved+=Math.abs(z)}
  }
  if(mode==='roofs')p.y=highEye('roofs',p.z)
- skPohyb(p)
+ if(silPatra.includes(mode)&&silUv(p.x,p.z))silMove(p)
+ else if(rodPatra.includes(mode)&&rodUv(p.x,p.z))rodMove(p)
+ else skPohyb(p)
  if(moved>24&&modes.includes(mode)){moved=16;describe()}
  touch()
 }

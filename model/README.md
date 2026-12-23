@@ -9,3 +9,10 @@ Město je rozdělené do kolekcí. Řada prvků je tvořena instancemi sdílený
 V kolekci **Erin • nové pohledy** najdeš kamery parku, severního mola a Dragovy plošiny. Výšku terasy jsme odvodili z výšky nad horním schodem. Odhady a rozdílné kóty jsou vysvětlené v [komentáři k pramenům](../Prameny.md).
 
 Webový model leží v [docs/data](../docs/data). Soubor model.bin obsahuje komprimovanou geometrii sítě prohlížeče včetně několika stupňů detailu. Soubor mesta.bin obsahuje komprimovaný JSON s katalogem sítí, transformacemi, navigací a kamerami. Oba používají gzip. Převod souřadnic z Blenderu do webu je (x, y, z) → (x, z, −y). Ruční změna v souboru Blenderu se do webu sama nepřenese.
+
+
+## Lodě na Vodním trhu
+
+Při otevření města je připraven den. Ve scéně slouží kolekce K2 pro denní provoz a K3 pro večerní posádky. Při výměně přepni viditelnost ve scéně i pro render. Společný trup patří oběma scénám. Na webu se s denní dobou mění posádky i hudební doprovod a trupy se pohupují na místě.
+
+V kolekcích paláců lze samostatně upravovat brány, arkády, schodiště, krov a výzdobu. Pro hlavní sál, rodovou kapli i nádvoří Sileziů jsou ve sbírce nových pohledů uložené kamery.
