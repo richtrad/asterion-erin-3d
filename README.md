@@ -1,10 +1,16 @@
 # Erin na ostrovech
 
-[**Vstoupit do Erinu**](https://richtrad.github.io/asterion-erin-3d/) · [Večer na Mořském oblouku](https://richtrad.github.io/asterion-erin-3d/prochazka.html#s1) · [Nad ostrovy](https://richtrad.github.io/asterion-erin-3d/prochazka.html#v1) · [Modely a stažení](https://github.com/richtrad/asterion-erin-3d/releases/latest)
+[**Vstoupit do Erinu**](https://richtrad.github.io/asterion-erin-3d/) · [Večer na Mořském oblouku](https://richtrad.github.io/asterion-erin-3d/prochazka.html#s1) · [Nad ostrovy](https://richtrad.github.io/asterion-erin-3d/prochazka.html#v1) · [Galerie](https://richtrad.github.io/asterion-erin-3d/galerie.html) · [Modely a stažení](https://github.com/richtrad/asterion-erin-3d/releases/latest)
 
 Pracovní 3D rekonstrukce Erinu na konci roku 848 k. l. pro autory, vypravěče a návštěvníky Asterionu. Pomáhá projít cestu postavy městem, odhadnout, co je vidět z nábřeží, nebo vyzkoušet místo pro konkrétní scénu. Jde o výtvarnou interpretaci s nejistými rozměry a doplněnými ulicemi.
 
 ![Procházka po Mořském oblouku](docs/dilo/oblouk.jpg)
+
+## Od mola až na střechu
+
+Začni na [Dragově plošině za soumraku](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m99d). Za schody projdi domem do sadu. Cesta ke Skleněné stráni vede napříč dvorem. Klávesou T se dají vybrat dílčí cesty. Z [terasy](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m122d) se po schodech vrátíš do čajovny a hospody.
+
+Procházka obsahuje 123 zastávek, 24 tras a 71 pohledů. [Prameny a upřesnění](Prameny.md) rozlišují údaje z knih a výtvarné odhady.
 
 ## Stažení
 
@@ -13,7 +19,7 @@ Pracovní 3D rekonstrukce Erinu na konci roku 848 k. l. pro autory, vypravěče 
 | [Erin-848.blend](https://github.com/richtrad/asterion-erin-3d/releases/latest/download/Erin-848.blend) | Celá upravitelná scéna města pro Blender 4.5 LTS. |
 | [Siaron.blend](https://github.com/richtrad/asterion-erin-3d/releases/latest/download/Siaron.blend) | Kruhová věž zvlášť, v souřadnicích města. |
 | [Erin.html](https://github.com/richtrad/asterion-erin-3d/releases/latest/download/Erin.html) | Jediný soubor pro offline prohlížení s WebGL 2, plánem, zvukem a nočním režimem. |
-| [Erin-848.zip](https://github.com/richtrad/asterion-erin-3d/releases/latest/download/Erin-848.zip) | Procházka, obě scény, poznámky, ukázky a kontrolní součty. |
+| [Erin-848.zip](https://github.com/richtrad/asterion-erin-3d/releases/latest/download/Erin-848.zip) | Procházka, obě scény, galerie, poznámky a kontrolní součty. |
 
 Ve složce [docs](docs) je prohlížeč a model pro web. Online verze čte komprimované soubory přes HTTP. Pro práci s tímto klonem spusť v kořeni repozitáře `python -m http.server 8123 --bind 127.0.0.1 --directory docs` a otevři `http://127.0.0.1:8123/`. Stažený soubor **Erin.html** z vydání otevřeš přímo z disku. Aktuální prohlížeč s WebGL 2 a hardwarovou akcelerací dává nejlepší výsledky. Na některých integrovaných grafikách může být chůze trhaná.
 
@@ -28,6 +34,7 @@ Ve složce [docs](docs) je prohlížeč a model pro web. Online verze čte kompr
 | N, I, Z, C | Čas dne, noční výlety, místní zvuky a déšť. |
 | O, Page Up, Page Down | Otevřená loď Siaronova chrámu a jeho ochozy. |
 | E, J, U | Podvodní sál, vyhlídka Nové radnice, patra paláce Prosperity. |
+| R | Odkaz na polohu, směr pohledu, denní dobu a déšť. |
 | Q, H | Změna kvality, skrytí ovládání. |
 
 ## Z čeho město vychází
@@ -37,7 +44,7 @@ Ve složce [docs](docs) je prohlížeč a model pro web. Online verze čte kompr
 - **Jan Č. Galeta, Vločka v plamenech**, Mytago 2017, s. 5–16, 27–49 a 54–68. Noční Staré město, staroměstský palác, Mořský sál, Prosperita a okolní střechy. Poloha parcel je odhad. Prosperitu ukazujeme před požárem, jeho rok není určený. Volitelný vstup do sklepa obsahuje dějové prozrazení.
 - **Vzestup temných bohů**, původní vydání, s. 27–28. Za postavou kněze je oblá věž s vysokými sloupy. Kresba nemá určené místo. Podle této analogie jsme zvolili kruhový půdorys. Sedmnáct podlaží, poslední tři otevřená, sochy siagilek a zvonkohru popisuje Galetův román. Počet opěr a proporce jsou výtvarnou volbou.
 
-Rozměry, menší ulice, křehké kružby, interiéry i odstíny světel jsou z velké části rekonstrukcí. Model je průběžně rozpracovaný. U běžných domů jsou převážně vnější objemy. Pohyb mezi patry funguje přenosem.
+Rozměry, menší ulice, křehké kružby, interiéry i odstíny světel jsou z velké části rekonstrukcí. Model je průběžně rozpracovaný. U běžných domů jsou převážně vnější objemy. Ve Skleněné stráni se chodí po schodech. Mezi patry Prosperity a mezi ochozy Siaronova chrámu funguje přenos.
 
 ## Připomínky
 

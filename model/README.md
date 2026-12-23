@@ -6,4 +6,6 @@ Otevři v Blenderu 4.5 LTS. Jedna jednotka je metr, X míří k východu, Y k se
 
 Město je rozdělené do kolekcí. Řada prvků je tvořena instancemi sdílených sítí. Před úpravou jedné instance lze její data osamostatnit. Soubory obsahují vlastní materiály bez potřeby externích knihoven.
 
+V kolekci **Erin • nové pohledy** najdeš kamery parku, severního mola a Dragovy plošiny. Výšku terasy jsme odvodili z výšky nad horním schodem. Odhady a rozdílné kóty jsou vysvětlené v [komentáři k pramenům](../Prameny.md).
+
 Webový model leží v [docs/data](../docs/data). Soubor model.bin obsahuje komprimovanou geometrii sítě prohlížeče včetně několika stupňů detailu. Soubor mesta.bin obsahuje komprimovaný JSON s katalogem sítí, transformacemi, navigací a kamerami. Oba používají gzip. Převod souřadnic z Blenderu do webu je (x, y, z) → (x, z, −y). Ruční změna v souboru Blenderu se do webu sama nepřenese.
