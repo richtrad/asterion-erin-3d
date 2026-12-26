@@ -4,7 +4,8 @@ const $=q=>document.getElementById(q),canvas=$('scene'), meta=$('info'), V=(x,y,
 const meter=$('wait').querySelector('span')
 if(location.protocol==='file:')throw Error('Pro spuštění z disku použijte soubor Erin.html z vydání na GitHubu.')
 if(!window.DecompressionStream)throw Error('Je potřeba aktuální prohlížeč s podporou rozbalování gzip.')
-let total=0;const limit=51775210
+const streaming=typeof erinStream==='function'
+let total=0;const limit=streaming?15805633:51775210
 async function rozbalit(url){
  const r=await fetch(url,{credentials:'omit'})
  if(!r.ok)throw Error('Data modelu se nenačetla ('+r.status+'). Obnovte stránku.')
@@ -16,7 +17,7 @@ async function rozbalit(url){
  return new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 meter.textContent='Načítám model města…'
-const [buffer,data,fernBuffer,bankaBuffer]=await Promise.all([rozbalit('data/model.bin?v=153575e5054271'),rozbalit('data/mesta.bin?v=80cc6379088eb4'),rozbalit('data/kapradi.bin?v=57e18f3e2068a6'),rozbalit('data/banka.bin?v=64136a67b25e74')])
+const [city,data,fernBuffer,bankaBuffer]=await Promise.all([streaming?erinStream(rozbalit('data/stream/base.bin?v=a1d61665a37f23')):rozbalit('data/model.bin?v=153575e5054271'),rozbalit('data/mesta.bin?v=80cc6379088eb4'),rozbalit('data/kapradi.bin?v=57e18f3e2068a6'),rozbalit('data/banka.bin?v=64136a67b25e74')])
 $('wait').querySelector('span').textContent='Připravuji ulice a stíny…'
 const D=JSON.parse(new TextDecoder().decode(data))
 const scale=1.6, W=(x,z,h)=>V((x-600)*scale,h,(z-400)*scale)
@@ -477,8 +478,13 @@ variants.set(fernBasic[7],false)
 D.groups.push(fernBasic)
 function geometry(id){
  if(geometryCache.has(id))return geometryCache.get(id)
- const source=id===fernMesh?fernBuffer:buffer
- const [op,on,oc,oi,n,t,min,w,wide]=D.geom[id],g=new BufferGeometry()
+ const pack=streaming&&id!==fernMesh?city.base:null
+ const g=decodeGeometry(id,pack?pack.buffer:id===fernMesh?fernBuffer:city,pack)
+ geometryCache.set(id,g);return g
+}
+function decodeGeometry(id,source,pack){
+ const [,,,,,,min,w,wide]=D.geom[id],g=new BufferGeometry()
+ const [op,on,oc,oi,n,t]=pack?pack.items[id].map((x,i)=>i<4?x+pack.start:x):D.geom[id]
  let p
  if(wide)p=new Float32Array(source,op,n*3)
  else{
@@ -494,7 +500,24 @@ function geometry(id){
  g.setIndex(new BufferAttribute(new typ(source,oi,t),1))
  g.boundingBox=new Box3(V(...min),V(...min).add(V(...w)))
  g.boundingSphere=new Sphere(V(min[0]+w[0]*.5,min[1]+w[1]*.5,min[2]+w[2]*.5),Math.hypot(...w)/2)
- geometryCache.set(id,g);return g
+ return g
+}
+function refreshDetail(){touch();renderer.shadowMap.needsUpdate=true}
+function installDetail(pack){
+ const changes=[]
+ for(const key of Object.keys(pack.items)){
+  const id=Number(key),m=templates.get(id)
+  if(!m)continue
+  const g=decodeGeometry(id,pack.buffer,pack)
+  g.setAttribute('hallSize',m.geometry.getAttribute('hallSize'))
+  g.setAttribute('quarterSeed',m.tint)
+  glassPieces(g,m.groupName)
+  changes.push({id,m,g})
+ }
+ for(const {id,m,g} of changes){
+  const old=m.geometry
+  m.geometry=g;geometryCache.set(id,g);old.dispose()
+ }
 }
 const banka=erinBanka(D,geometryCache,town,bankaBuffer,clock,cam,variants)
 const market=erinMarket(D,geometry,geometryCache,variants,town,jump)
@@ -513,6 +536,7 @@ function batch(id,cast=true){
  if(id<0)return null
  if(templates.has(id))return templates.get(id)
  const mesh=new InstancedMesh(geometry(id),surface,caps.get(id))
+ mesh.streamId=id
  mesh.geometry.setAttribute('hallSize',new InstancedBufferAttribute(new Float32Array(dimensions.get(id)||[0,0,0,0]),4,false,caps.get(id)))
  mesh.instanceMatrix.setUsage(DynamicDrawUsage);mesh.frustumCulled=false;mesh.matrixAutoUpdate=false
  mesh.castShadow=cast;mesh.receiveShadow=true;mesh.count=0;mesh.visible=false
@@ -540,6 +564,7 @@ for(const [name,h,m,l,r1,r2,z,entries] of D.groups){
 const frustum=new Frustum(),pr=new Matrix4()
 let performanceMode=high?2:slow||innerWidth<700?0:/NVIDIA|Radeon RX/.test(gpu)?2:1,vis=0
 function cull(camera,reflected){
+ if(streaming&&!reflected)city.begin()
  frustum.setFromProjectionMatrix(pr.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
  const near=reflected?.12:[.195,riding?.72:.54,1.31][performanceMode],medium=reflected?.318:[.265,.513,1.18][performanceMode],eye=camera.position
  const vx=eye.x-851.2,vz=eye.z+107.2,dr=Math.hypot(vx,vz)
@@ -615,11 +640,18 @@ function cull(camera,reflected){
      if(inMotion&&s.blade&&sp.center.distanceTo(eye)>46)far=1
     }
    }
-   const mesh=s.main?s.a:(d<limit?s.a:d<far?s.b:s.c)
+   let mesh=s.main?s.a:(d<limit?s.a:d<far?s.b:s.c)
    if(!mesh)continue
+   if(streaming){
+    // High templates already have a complete medium model. Their compact
+    // high stub exists only for roof intersections and night lights.
+    const range=proxy||(/^Za portálem/.test(s.name)&&dist>4)?Infinity:dist
+    if(city.request(mesh.streamId,range)&&mesh===s.a&&s.b&&s.a!==s.b)mesh=s.b
+   }
    mesh.tint.setXYZW(mesh.count,o.seed[0],o.seed[1],o.seed[2],s.home?(mesh===s.c?3:mesh===s.b?2:0):o.seed[3]);mesh.setMatrixAt(mesh.count++,o.mat);vis++
   }
  }
+ if(streaming&&!reflected)city.end(installDetail,refreshDetail)
  for(const m of queue){
   m.visible=m.count>0
   if(m.visible){m.tint.updateRange.count=m.count*4;m.tint.needsUpdate=true;m.instanceMatrix.updateRange.count=m.count*16;m.instanceMatrix.needsUpdate=true}
@@ -750,7 +782,7 @@ function display(){
 
 const lastPos=V(0,0,0),lastAxis=V(0,0,0);let lastMood=null;
 function draw(){
- market.update(cam.position,detailed,dsOn,evening)
+ market.update(cam.position,detailed,dsOn,evening,mode)
  banka.update(dsOn&&detailed)
  updateAction()
  nightTime.value=slowMotion?0:clock.value
@@ -907,6 +939,7 @@ for(const s of batches){
  let lamps=[]
  for(const m of new Set([s.a,s.b,s.c])){
   if(!m||m.geometry.getAttribute('pane'))continue
+  m.groupName=s.name
   const bits=glassPieces(m.geometry,s.name);if(m===s.a)lamps=bits
   m.tint=new InstancedBufferAttribute(new Uint8Array(m.instanceMatrix.count*4),4,false)
   m.tint.setUsage(DynamicDrawUsage);m.geometry.setAttribute('quarterSeed',m.tint)
@@ -2628,6 +2661,7 @@ function advance(dt){
  if(fly)p.y=clamp(p.y+speed*(h+u*Math.sin(tilt)),.34,3300)
  const n=Math.max(1,Math.ceil(dist(x,z)/.124));x/=n;z/=n
  for(let j=0;j<n;j++){
+  if(detailed&&mode==='walk')market.approach(p,x,z,dsOn)
   if(valid(p.x+x,p.z)){p.x+=x;moved+=Math.abs(x)}
   if(valid(p.x,p.z+z)){p.z+=z;moved+=Math.abs(z)}
  }
@@ -2730,14 +2764,14 @@ function shopAction(){
  if(mode==='boat'&&closeShop()===3)return 'Přistát'
  if(!a)return ''
  if(a.r.k&&a.t< -9.19)return 'Do pramice'
- if(a.t>1.3)return inspected?'Další zboží':'Prohlédnout'
+ if(a.t>1.3&&a.r.ready)return inspected?'Další zboží':'Prohlédnout'
  return a.r.k&&a.t< -2.4?'Ke schodům':'Ke dveřím'
 }
 function visitShop(){
  const a=shopAt()
  if(!a){dock();return}
  if(a.r.k&&a.t< -9.19){board();return}
- if(a.t>1.3){inspectWare(a,inspected?(inspected.i+1)%3:0);return}
+ if(a.t>1.3&&a.r.ready){inspectWare(a,inspected?(inspected.i+1)%3:0);return}
  // Turn the player towards the door without moving or switching scenes.
  const d=a.r.world(0,a.t<0?.21:-1).sub(cam.position)
  yaw=Math.atan2(-d.x,-d.z);tilt=a.t< -2.46&&a.r.k?.32:0;look()
@@ -2746,7 +2780,7 @@ let downWare
 canvas.addEventListener('pointerdown',e=>{downWare={x:e.clientX,y:e.clientY}})
 canvas.addEventListener('click',e=>{
  const a=shopAt()
- if(!a||a.t<.62||modal()||!downWare||Math.hypot(e.clientX-downWare.x,e.clientY-downWare.y)>6)return
+ if(!a||!a.r.ready||a.t<.62||modal()||!downWare||Math.hypot(e.clientX-downWare.x,e.clientY-downWare.y)>6)return
  const b=canvas.getBoundingClientRect(),locked=document.pointerLockElement===canvas
  const i=market.pick(a.r,cam,locked?0:2*(e.clientX-b.left)/b.width-1,locked?0:1-2*(e.clientY-b.top)/b.height)
  if(i>=0)inspectWare(a,i)
@@ -2801,8 +2835,8 @@ function updateAction(){
   $('place').classList.toggle('shopInside',!!inside)
   cardRoom=inside
  }
- if(a&&!a.r.ready)meta.textContent=a.r.failed?'Místnost se nepodařilo načíst. Zkusíme to znovu.':'Připravuji místnost…'
- else if(a&&(meta.textContent.startsWith('Připravuji místnost')||meta.textContent.startsWith('Místnost se nepodařilo')))meta.textContent=shops[a.r.k+2][1]
+ if(a&&!a.r.ready&&(a.r.loading||a.r.failed))meta.textContent=a.r.failed?'Místnost se nepodařilo načíst. Zkusíme to znovu.':'Připravuji místnost…'
+ else if(meta.textContent.startsWith('Připravuji místnost')||meta.textContent.startsWith('Místnost se nepodařilo'))meta.textContent=inside?'Klepněte na zboží u pultu nebo použijte E.':a?shops[a.r.k+2][1]:stops[index]?.[1]||''
  const px=cam.position.x,pz=cam.position.z,under=dsOn&&dsIn(px,pz)&&cam.position.y<-.01
  const prompt=act?[act]:banka.near(cam.position,mode,dsOn&&detailed)?['Lektvary']:mode==='laguna'?['Do člunu']:laguna.near(px,pz,mode)?['Ke dnu']:added.action(px,pz,mode)
  if(prompt){
@@ -3030,16 +3064,10 @@ function byHash(){
  else place(6,false)
 }
 banka.pick(canvas,()=>!modal()&&banka.near(cam.position,mode,dsOn&&detailed),show)
-// Shared positions inside a shop need the room before the walkability check.
-if(detailed&&/^#p[12]_/.test(location.hash)){
- const [,,,x,,z]=location.hash.slice(4).split('_').map(Number)
- const r=market.at(x,z,location.hash.startsWith('#p2_'))
- if(r)await market.load(r)
-}
 navEvents();prepareWalkers();base();quality(performanceMode);mood(0);shopPref(detailed);byHash();draw();inset();$('wait').hidden=true
 toast(mode==='orbit'?'Kliknutím vyberte místo · tažením otočte pohled':dsOn?'Dvojí svět · X porovnáte s rokem 848 · K molům zahájí procházku':'WASD chůze · M plán · N čas · X Dvojí svět · Z zvuk',6500)
 addEventListener('hashchange',byHash)
-window.erin={roofCount:added.roofCount,ds:()=>dsOn,addressHere,place,bird,valid,advance,quality,stops,mode:()=>mode,view:()=>[...cam.position.toArray(),yaw,tilt,index,mode,performanceMode],stats:()=>[...frameStats,frame,gpu],draw:()=>{jump();draw()},test:()=>stops.map(s=>valid(s[2],-s[3],levelMode(s[8])))}
+window.erin={stream:()=>streaming?city.stats():null,roofCount:added.roofCount,ds:()=>dsOn,addressHere,place,bird,valid,advance,quality,stops,mode:()=>mode,view:()=>[...cam.position.toArray(),yaw,tilt,index,mode,performanceMode],stats:()=>[...frameStats,frame,gpu],draw:()=>{jump();draw()},test:()=>stops.map(s=>valid(s[2],-s[3],levelMode(s[8])))}
 Object.assign(window.erin,{sound:()=>score?.stats(),nightState:()=>[period,gentle,postEnabled,sources,rainy,lanterns.length],mood,checkTrails,trail:()=>[route?.[0],along,walking],point,relocate})
 requestAnimationFrame(render)
 })().catch(err=>{document.querySelector('#wait span').textContent='Načtení se nezdařilo. '+err.message;console.error(err)})

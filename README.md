@@ -89,3 +89,9 @@ Rozměry, menší ulice, křehké kružby, interiéry i odstíny světel jsou z 
 [Otevři podnět](https://github.com/richtrad/asterion-erin-3d/issues/new) a přidej název místa, číslo zastávky nebo odkaz, knihu a stranu. Pomůže i snímek konkrétního pohledu. U pozdějších podob města připoj odhad roku.
 
 Všechny pohledy na tomto webu vznikly z 3D modelu. Použitá knihovna Three.js a OrbitControls mají [licenci MIT](LICENSE-three.txt). Publikace modelu neuděluje další práva k předlohám Asterionu, textům knih ani původní kartografii.
+
+### Postupné načítání webové procházky
+
+Základní pohled používá `docs/data/stream/base.bin`. Pro viditelné blízké objekty procházka průběžně vybírá původní detail podle vzdálenosti. Odrazy ani stínové mapy další stahování nespouštějí. Počet načtených částí ukáže v konzoli `erin.stream()`. U Mořského válečníka a v Hospě na pilotech zůstává jednoduchý průhled do místnosti i při čekání na data. Plný interiér se vyžádá při pohybu do dveří nebo při otevření odkazu dovnitř. Zboží lze prohlížet po načtení.
+
+Při změně zdrojových dat spusťte `python tools/pack_city.py` s NumPy. Před publikací zkontrolujte verzi a velikost základního balíčku v `docs/js/erin.js`, verze zdrojů v `docs/prochazka.html` a spolu s indexem publikujte všechny odkazované balíčky. Verze souborů v URL je prvních 14 hexadecimálních znaků SHA-256. Offline vydání nadále může používat celý model.
