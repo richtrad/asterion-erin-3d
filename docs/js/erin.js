@@ -487,6 +487,8 @@ function geometry(id){
  geometryCache.set(id,g);return g
 }
 const added=erinHouses(D,geometryCache,geometry)
+const laguna=hulovaLaguna(added,nightTime,glowNight)
+D.stops[54][1]='Pod čtvercovou hláskou je zatopené přízemí. Klávesou E se ponoříte k jižní stěně. Poloha věže i hloubka dna jsou přibližné.'
 const caps=new Map(),dimensions=new Map()
 for(const [name,h,m,l,r1,r2,z,entries] of D.groups){
  const info=null
@@ -720,7 +722,7 @@ function display(){
  }
  packedNight.value=night&&hasAO?1:0
  if(night&&!hasAO)town.fog.color.convertLinearToSRGB()
- renderer.render(town,cam)
+ renderer.render(mode==='laguna'?laguna.scene():town,cam)
  frameStats=[renderer.info.render.triangles,renderer.info.render.calls,renderer.info.render.frame]
  if(hasAO){
   grade.uniforms.gentle.value=gentle?1:0
@@ -739,7 +741,7 @@ function draw(){
  nightTime.value=slowMotion?0:clock.value
  sway(nightTime.value);walkers(nightTime.value);littleLights(nightTime.value)
  const view=cam.getWorldDirection(V(0,0,0)),height=cam.position.y
- cam.fov=mode==='walk'?61:riding?60:50;cam.near=height>750?4:height>110?1.4:height>26?.36:.105;cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ cam.fov=mode==='laguna'?66:mode==='walk'?61:riding?60:50;cam.near=height>750?4:height>110?1.4:height>26?.36:.105;cam.updateProjectionMatrix();cam.updateMatrixWorld()
  town.fog.density=night?(rainy?.0039:.00174)/(1.+Math.max(0,height-42)/188):(evening?.00054:.000455)*Math.max(.297,1-height/2480)
  if(dsOn&&height<-.01&&dsIn(cam.position.x,cam.position.z))town.fog.density=mode==='apart'?.042:.052
  ripple.uniforms.mist.value=town.fog.density
@@ -1192,7 +1194,7 @@ function wind(t){
 // Déšť je nabízená nálada, nikoli zpráva o počasí v konkrétní den roku 848.
 let rainy=false
 function underCover(x,z){
- if(['lower','cellar','attic','study','top','council'].includes(mode))return true
+ if(['laguna','lower','cellar','attic','study','top','council'].includes(mode))return true
  if(mode==='boat')return D.bridges.some(([a,b,w,h,r])=>inBox(x,z,a,b,w,h,r))
  if(Math.abs(x-491.2)<13.7&&Math.abs(z-264)<7.8&&mode!=='roofs')return true
  if(Math.abs(x-651.2)<15.8&&Math.abs(z-174.4)<11.4)return true
@@ -1365,7 +1367,7 @@ function prepareSound(){
    const dx=x-a,dz=z+b
    return pt.y<20&&Math.abs(Math.cos(r)*dx-Math.sin(r)*dz)<w*.5-.38&&Math.abs(Math.sin(r)*dx+Math.cos(r)*dz)<h*.5-.8
   })
-  let canal=(mode==='boat'||mode==='lower')?1:0,pan=0
+  let canal=(mode==='boat'||mode==='lower'||mode==='laguna')?1:0,pan=0
   if(!canal)for(let radius of [5,13,22])for(let i=0;i<10;i++){
     const a=i*.628319,dx=Math.sin(a),dz=Math.cos(a)
     if(valid(x+dx*radius,z+dz*radius,'boat')){
@@ -1860,7 +1862,7 @@ function pelTick(dt){
 
 // Odkaz pro autory je uložen pouze za znakem #. Hodnoty z odkazu ověřujeme před vstupem.
 const shareBase='https://richtrad.github.io/asterion-erin-3d/prochazka.html'
-const shareModes=['walk','boat','fly','orbit','lookout','study','top','attic','roofs','winds','council','ambit','lower','caj','stran','rod1','rod2','sil1','sil2','sil3','sil4','predsin','hlubina','apart','bd1','bd2','bd3','bd4','bd5']
+const shareModes=['walk','boat','fly','orbit','lookout','study','top','attic','roofs','winds','council','ambit','lower','caj','stran','rod1','rod2','sil1','sil2','sil3','sil4','predsin','hlubina','apart','bd1','bd2','bd3','bd4','bd5','laguna']
 function addressHere(){
  if(mode==='chodba')return shareBase+'#pirko'
  if(mode==='cellar')return shareBase+'#m87'
@@ -2395,8 +2397,9 @@ const stops=D.stops, views=D.views,keys=new Set(),modes=['walk','boat','fly','or
 const bits=name=>{const s=atob(D[name]);D[name]=null;return Uint8Array.from(s,c=>c.charCodeAt(0))}
 const land=bits('pesky'),sea=bits('lod'),eye=D.H+1.68
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=Math.hypot
-function levelMode(j){return ({'-1':'lower','-2':'lookout','-3':'study','-4':'top','-5':'attic','-6':'winds','-7':'roofs','-8':'council','-9':'caj','-10':'stran','-11':'rod1','-12':'rod2','-13':'sil1','-14':'sil2','-15':'sil3','-16':'sil4','-17':'predsin','-18':'hlubina','-19':'apart','-20':'fly',2:'boat'})[j]||'walk'}
+function levelMode(j){return ({'-1':'lower','-2':'lookout','-3':'study','-4':'top','-5':'attic','-6':'winds','-7':'roofs','-8':'council','-9':'caj','-10':'stran','-11':'rod1','-12':'rod2','-13':'sil1','-14':'sil2','-15':'sil3','-16':'sil4','-17':'predsin','-18':'hlubina','-19':'apart','-20':'fly','-21':'laguna',2:'boat'})[j]||'walk'}
 function highEye(m,z,x=cam.position.x){
+ if(m==='laguna')return laguna.eye(x,z)
  const altitude=added.eye(m);if(altitude!=null)return altitude
  if(dsOn&&dsIn(x,z)&&['walk','hlubina','apart'].includes(m))return dFloor(x,z,m)
  if(pelPatra.includes(m)&&(pelUv(x,z)||pelPristan(x,z)))return pelEye(x,z,m)
@@ -2485,6 +2488,7 @@ function fernWalk(x,z){
  if(v> -5.8&&u>.61&&u<1.78)return false
 }
 function valid(x,z,m=mode){
+ if(m==='laguna')return laguna.valid(x,z)
  const pass=added.valid(x,z,m);if(pass!=null)return pass
  if(m==='walk'){const ok=fernWalk(x,z);if(ok!==undefined)return ok}
  if(dsOn&&dsIn(x,z)){const ok=dPass(x,z,m);if(ok!=null)return ok}
@@ -2525,7 +2529,7 @@ function activate(m){
  $('enter').innerHTML=m==='lower'?'Na břeh <kbd>E</kbd>':'Pod hladinu <kbd>E</kbd>'
  $('cross').hidden=m==='orbit';if(control.enabled&&document.pointerLockElement)document.exitPointerLock()
  delete $('enter').dataset.dsv
- if(water)water.visible=m!=='chodba'&&m!=='lower'&&m!=='cellar'
+ if(water)water.visible=m!=='laguna'&&m!=='chodba'&&m!=='lower'&&m!=='cellar'
  jump()
 }
 function place(i,hash=true){
@@ -2573,6 +2577,8 @@ function switchTo(m){
  relocate(p.x,p.z,m)
 }
 function entrance(){
+ if(mode==='laguna'){place(54);return}
+ if(laguna.near(cam.position.x,cam.position.z,mode)){place(stops.indexOf(laguna.start));return}
  const a=added.action(cam.position.x,cam.position.z,mode)
  if(a){
   const [,m,x,z,dir,title,detail]=a
@@ -2596,6 +2602,7 @@ function advance(dt){
   if(valid(p.x+x,p.z)){p.x+=x;moved+=Math.abs(x)}
   if(valid(p.x,p.z+z)){p.z+=z;moved+=Math.abs(z)}
  }
+ if(mode==='laguna')p.y=laguna.eye(p.x,p.z)
  if(mode==='roofs')p.y=highEye('roofs',p.z)
  if(dsOn&&dsIn(p.x,p.z)&&['walk','hlubina','apart'].includes(mode))dStep(p)
  else if(pelPatra.includes(mode)&&(pelUv(p.x,p.z)||pelPristan(p.x,p.z)))p.y=pelEye(p.x,p.z,mode)
@@ -2632,7 +2639,7 @@ function quality(t=(performanceMode+1)%3){
 function fit(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();touch()}
 function updateAction(){
  const px=cam.position.x,pz=cam.position.z,under=dsOn&&dsIn(px,pz)&&cam.position.y<-.01
- const prompt=added.action(px,pz,mode)
+ const prompt=mode==='laguna'?['Do člunu']:laguna.near(px,pz,mode)?['Ke dnu']:added.action(px,pz,mode)
  if(prompt){
   const a=prompt[0]
   if($('enter').dataset.dsv!==a){$('enter').dataset.dsv=a;$('enter').innerHTML=a+' <kbd>E</kbd>'}
