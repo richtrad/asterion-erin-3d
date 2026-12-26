@@ -27,6 +27,8 @@ Tažením otáčíš pohled, pravým tlačítkem posouváš střed, kolečkem p�
 - V Blenderu vyber v horní nabídce scén **Erin 848** nebo **Erin 848 + Dvojí svět 868**. Přidaná čtvrť má vlastní kolekci a kamery 92 až 99. Měřítko a nejistoty vysvětlují [prameny](Prameny.md).
 - Na jihu v Novém městě nyní najdeš i [Pelíšek](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m139). Ze sálu jdi doprava ke zdviži. Pět úderů klávesou **E** ji uvede do pohybu.
 
+[Prasklá baňka na východním mole](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m159) má průchozí vstup až k pultu. Klepněte na některý z pěti živých vzorků na prostřední polici, použijte tlačítko **Lektvary** nebo stiskněte **E**. [Přímý odkaz na polici](https://richtrad.github.io/asterion-erin-3d/prochazka.html#lektvary) otevře detail. Klepnutím lahvičku rozvíříte. K procházce se vrátíte křížkem nebo klávesou Esc.
+
 ![Dvojí svět od Polnoci](docs/dilo/dvoji-sever.jpg)
 
 

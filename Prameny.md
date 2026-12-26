@@ -97,3 +97,7 @@ V modelu je 120 půdorysných celků včetně obou křídel paláce, taverny a k
 ## Zlaté kapradí na Okrągu
 
 Krvavý příliv, s. 7 a 11. Z plánu a popisu vychází ostrov, otevřené průčelí, dřevěné stojany s bylinami uvnitř i venku a vůně vanilky. Umístění v nárožním domě u mostu i přítomnost obchodu v roce 848 jsou pracovní hypotézy. Vývěsní štít, mříže pro popínavé rostliny na boční zdi, medailon se zlatým listem, lucerny a zařízení interiéru jsou výtvarný návrh.
+
+### Prasklá baňka na východním mole
+
+*Krvavý příliv* (Mytago, 2021) uvádí na s. 6 místní obchod s alchymistickým zbožím. Plán na s. 7 označuje Prasklou baňku číslem 3. Vstup s mosazným obloukem, výdejní pult i pět animovaných vzorků jsou výtvarnou interpretací pro webovou procházku. Názvy a účinky lektvarů jsou vymyšlené pro tuto scénu. Ceny z jiných obchodů nepřebíráme.

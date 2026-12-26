@@ -4,7 +4,7 @@ const $=q=>document.getElementById(q),canvas=$('scene'), meta=$('info'), V=(x,y,
 const meter=$('wait').querySelector('span')
 if(location.protocol==='file:')throw Error('Pro spuštění z disku použijte soubor Erin.html z vydání na GitHubu.')
 if(!window.DecompressionStream)throw Error('Je potřeba aktuální prohlížeč s podporou rozbalování gzip.')
-let total=0;const limit=51454624
+let total=0;const limit=51775210
 async function rozbalit(url){
  const r=await fetch(url,{credentials:'omit'})
  if(!r.ok)throw Error('Data modelu se nenačetla ('+r.status+'). Obnovte stránku.')
@@ -16,7 +16,7 @@ async function rozbalit(url){
  return new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 meter.textContent='Načítám model města…'
-const [buffer,data,fernBuffer]=await Promise.all([rozbalit('data/model.bin?v=153575e5054271'),rozbalit('data/mesta.bin?v=80cc6379088eb4'),rozbalit('data/kapradi.bin?v=57e18f3e2068a6')])
+const [buffer,data,fernBuffer,bankaBuffer]=await Promise.all([rozbalit('data/model.bin?v=153575e5054271'),rozbalit('data/mesta.bin?v=80cc6379088eb4'),rozbalit('data/kapradi.bin?v=57e18f3e2068a6'),rozbalit('data/banka.bin?v=64136a67b25e74')])
 $('wait').querySelector('span').textContent='Připravuji ulice a stíny…'
 const D=JSON.parse(new TextDecoder().decode(data))
 const scale=1.6, W=(x,z,h)=>V((x-600)*scale,h,(z-400)*scale)
@@ -486,6 +486,7 @@ function geometry(id){
  g.boundingSphere=new Sphere(V(min[0]+w[0]*.5,min[1]+w[1]*.5,min[2]+w[2]*.5),Math.hypot(...w)/2)
  geometryCache.set(id,g);return g
 }
+const banka=erinBanka(D,geometryCache,town,bankaBuffer,clock,cam)
 const added=erinHouses(D,geometryCache,geometry)
 const laguna=hulovaLaguna(added,nightTime,glowNight)
 D.stops[54][1]='Pod čtvercovou hláskou je zatopené přízemí. Klávesou E se ponoříte k jižní stěně. Poloha věže i hloubka dna jsou přibližné.'
@@ -737,6 +738,7 @@ function display(){
 
 const lastPos=V(0,0,0),lastAxis=V(0,0,0);let lastMood=null;
 function draw(){
+ banka.update(dsOn)
  updateAction()
  nightTime.value=slowMotion?0:clock.value
  sway(nightTime.value);walkers(nightTime.value);littleLights(nightTime.value)
@@ -1927,7 +1929,11 @@ function dBox(x,y,r,eps=0){
  return Math.abs(c*u+s*v)<r[2]/2+eps&&Math.abs(c*v-s*u)<r[3]/2+eps
 }
 function dStair(u,v){return u>=9.55&&u<=11.33&&v>=59.35&&v<80.33}
+function inShop(x,z){
+ return Math.abs(z+485.95)<=.50&&x>=-447.03&&x<=-443.99
+}
 function dFloor(x,z,m){
+ if(m==='walk'&&inShop(x,z))return 3.96
  const u=x+468,v=-z-414
  if(m==='apart')return -4.774+1.733
  if(m==='hlubina')return -9.62+1.68+.639*(1-clamp((v+5)/27,0,1))
@@ -1953,6 +1959,8 @@ function dPass(x,z,m){
   return true
  }
  if(m==='walk'){
+  if(inShop(x,z))return true
+  if(x> -447.03&&x< -442.6&&Math.abs(z+485.95)<2.13)return false
   if(dStair(u,v))return true
   if(DS.podlahy.some(r=>dBox(u,v,r,-.315)))return !DS.prekazky.some(r=>dBox(u,v,r))
  }
@@ -2577,6 +2585,7 @@ function switchTo(m){
  relocate(p.x,p.z,m)
 }
 function entrance(){
+ if(banka.near(cam.position,mode,dsOn)){banka.open(show);return}
  if(mode==='laguna'){place(54);return}
  if(laguna.near(cam.position.x,cam.position.z,mode)){place(stops.indexOf(laguna.start));return}
  const a=added.action(cam.position.x,cam.position.z,mode)
@@ -2639,7 +2648,7 @@ function quality(t=(performanceMode+1)%3){
 function fit(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();touch()}
 function updateAction(){
  const px=cam.position.x,pz=cam.position.z,under=dsOn&&dsIn(px,pz)&&cam.position.y<-.01
- const prompt=mode==='laguna'?['Do člunu']:laguna.near(px,pz,mode)?['Ke dnu']:added.action(px,pz,mode)
+ const prompt=banka.near(cam.position,mode,dsOn)?['Lektvary']:mode==='laguna'?['Do člunu']:laguna.near(px,pz,mode)?['Ke dnu']:added.action(px,pz,mode)
  if(prompt){
   const a=prompt[0]
   if($('enter').dataset.dsv!==a){$('enter').dataset.dsv=a;$('enter').innerHTML=a+' <kbd>E</kbd>'}
@@ -2781,9 +2790,10 @@ const actions={nightTrips:moments,duskClose:()=>$('dusk').close(),rain:drizzle,s
 for(const m of modes)actions[m]=()=>switchTo(m)
 for(const [id,f] of Object.entries(actions))$(id).onclick=f
 const shortcuts={KeyI:'nightTrips',KeyC:'rain',KeyM:'mapBtn',KeyN:'nightBtn',KeyB:'boat',KeyP:'walk',KeyV:'orbit',KeyH:'hide',KeyE:'enter',KeyF:'fly',KeyQ:'hq',Slash:'help',F1:'help',ArrowLeft:'prev',ArrowRight:'next'}
-const modal=()=>$('guide').open||$('map').open||$('dusk').open
+const modal=()=>banka.dialog.open||$('guide').open||$('map').open||$('dusk').open
 addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.target.tagName==='INPUT')return
+ if(banka.dialog.open)return
  if(modal()){if(e.code==='KeyI'&&$('dusk').open)$('dusk').close();if(e.code==='KeyM'&&$('map').open)$('map').close();return}
  if(e.ctrlKey&&!['KeyW','KeyS','KeyA','KeyD','ControlLeft','ControlRight'].includes(e.code))return
  if(!e.repeat&&(e.key?.toLowerCase()==='z'||e.code==='KeyZ')){toggleSound();return}
@@ -2836,12 +2846,13 @@ function render(now){
  if(now>toastUntil)$('hint').hidden=true
  advance(dt)
  if(soundOn)score.field()
- if(need||now-lastDraw>(slow?2100:rainy?35:riding?64:night?88:138)){
+ if(need||now-lastDraw>(banka.near(cam.position,mode,dsOn)?(slow?2100:40):slow?2100:rainy?35:riding?64:night?88:138)){
   clock.value=now/1000;wind(clock.value);draw();lastDraw=now;frame++
   if(now-lastMap>72){inset();lastMap=now}
  }
 }
 function byHash(){
+ if(location.hash==='#lektvary'){dsSet(true);place(stops.findIndex(s=>s[0]==='Prasklá baňka'),false);requestAnimationFrame(()=>banka.open(show));return}
  if(/^#dvojisvet[nd]?$/.test(location.hash)){dsSet(true);if(location.hash.endsWith('n'))mood(2);if(location.hash.endsWith('d'))mood(1);bird(dsV);return}
  if(/^#p[12]_/.test(location.hash)){
   dsSet(location.hash.startsWith('#p2_'))
@@ -2861,6 +2872,7 @@ function byHash(){
  else if(a){const n=+a[2];if(!dsOn&&n>dsN&&n<=dsN+DS.body.length)dsSet(true);place(n-1,false)}
  else place(6,false)
 }
+banka.pick(canvas,()=>!modal()&&banka.near(cam.position,mode,dsOn),show)
 navEvents();prepareWalkers();base();quality(performanceMode);mood(0);byHash();draw();inset();$('wait').hidden=true
 toast(mode==='orbit'?'Kliknutím vyberte místo · tažením otočte pohled':dsOn?'Dvojí svět · X porovnáte s rokem 848 · K molům zahájí procházku':'WASD chůze · M plán · N čas · X Dvojí svět · Z zvuk',6500)
 addEventListener('hashchange',byHash)
