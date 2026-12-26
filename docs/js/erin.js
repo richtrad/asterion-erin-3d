@@ -497,6 +497,7 @@ function geometry(id){
  geometryCache.set(id,g);return g
 }
 const banka=erinBanka(D,geometryCache,town,bankaBuffer,clock,cam,variants)
+const market=erinMarket(D,geometry,geometryCache,variants,town,jump)
 const added=erinHouses(D,geometryCache,geometry,variants)
 const laguna=hulovaLaguna(added,nightTime,glowNight)
 D.stops[54][1]='Pod čtvercovou hláskou je zatopené přízemí. Klávesou E se ponoříte k jižní stěně. Poloha věže i hloubka dna jsou přibližné.'
@@ -749,12 +750,13 @@ function display(){
 
 const lastPos=V(0,0,0),lastAxis=V(0,0,0);let lastMood=null;
 function draw(){
+ market.update(cam.position,detailed,dsOn,evening)
  banka.update(dsOn&&detailed)
  updateAction()
  nightTime.value=slowMotion?0:clock.value
  sway(nightTime.value);walkers(nightTime.value);littleLights(nightTime.value)
  const view=cam.getWorldDirection(V(0,0,0)),height=cam.position.y
- cam.fov=mode==='laguna'?66:mode==='walk'?61:riding?60:50;cam.near=height>750?4:height>110?1.4:height>26?.36:.105;cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ cam.fov=inspected?inspected.fov:mode==='laguna'?66:mode==='walk'?61:riding?60:50;cam.near=height>750?4:height>110?1.4:height>26?.36:.105;cam.updateProjectionMatrix();cam.updateMatrixWorld()
  town.fog.density=night?(rainy?.0039:.00174)/(1.+Math.max(0,height-42)/188):(evening?.00054:.000455)*Math.max(.297,1-height/2480)
  if(dsOn&&height<-.01&&dsIn(cam.position.x,cam.position.z))town.fog.density=mode==='apart'?.042:.052
  ripple.uniforms.mist.value=town.fog.density
@@ -1207,6 +1209,7 @@ function wind(t){
 // Déšť je nabízená nálada, nikoli zpráva o počasí v konkrétní den roku 848.
 let rainy=false
 function underCover(x,z){
+ if(shopAt()?.t>.21)return true
  if(['laguna','lower','cellar','attic','study','top','council'].includes(mode))return true
  if(mode==='boat')return D.bridges.some(([a,b,w,h,r])=>inBox(x,z,a,b,w,h,r))
  if(Math.abs(x-491.2)<13.7&&Math.abs(z-264)<7.8&&mode!=='roofs')return true
@@ -1376,7 +1379,7 @@ function prepareSound(){
   const close=(a,b,r)=>{const d=Math.hypot(x-a,z-b)/r;return Math.max(0,1-d*d)**2}
   const area=quarter(x,z),platform=area===3,old=area===0
   const market=close(-682,68,116),hall=close(-766.4,70.4,31),bells=close(851,-108,113)
-  const insideRoom=['cellar','lower','attic','study','top','council','caj'].includes(mode)||(skUv(x,z)&&pt.y<12.5&&!(mode==='stran'&&z>484.4))||D.S.some(([,a,b,w,h,r])=>{
+  const insideRoom=shopAt()?.t>.21||['cellar','lower','attic','study','top','council','caj'].includes(mode)||(skUv(x,z)&&pt.y<12.5&&!(mode==='stran'&&z>484.4))||D.S.some(([,a,b,w,h,r])=>{
    const dx=x-a,dz=z+b
    return pt.y<20&&Math.abs(Math.cos(r)*dx-Math.sin(r)*dz)<w*.5-.38&&Math.abs(Math.sin(r)*dx+Math.cos(r)*dz)<h*.5-.8
   })
@@ -1944,6 +1947,7 @@ function inShop(x,z){
  return detailed&&Math.abs(z+485.95)<=.50&&x>=-447.03&&x<=-443.99
 }
 function dFloor(x,z,m){
+ if(m==='walk'&&detailed&&market.height(x,z,dsOn)!=null)return market.height(x,z,dsOn)
  if(m==='walk'&&inShop(x,z))return 3.96
  const u=x+468,v=-z-414
  if(m==='apart')return -4.774+1.733
@@ -1971,7 +1975,6 @@ function dPass(x,z,m){
  }
  if(m==='walk'){
   if(inShop(x,z))return true
-  if(detailed&&x> -447.29&&x< -445.33&&Math.abs(z+446.1)<2.16)return false
   if(detailed&&x> -447.03&&x< -442.6&&Math.abs(z+485.95)<2.13)return false
   if(dStair(u,v))return true
   if(DS.podlahy.some(r=>dBox(u,v,r,-.315)))return !DS.prekazky.some(r=>dBox(u,v,r))
@@ -2419,6 +2422,7 @@ const land=bits('pesky'),sea=bits('lod'),eye=D.H+1.68
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=Math.hypot
 function levelMode(j){return ({'-1':'lower','-2':'lookout','-3':'study','-4':'top','-5':'attic','-6':'winds','-7':'roofs','-8':'council','-9':'caj','-10':'stran','-11':'rod1','-12':'rod2','-13':'sil1','-14':'sil2','-15':'sil3','-16':'sil4','-17':'predsin','-18':'hlubina','-19':'apart','-20':'fly','-21':'laguna',2:'boat'})[j]||'walk'}
 function highEye(m,z,x=cam.position.x){
+ if(detailed&&m==='walk'){const h=market.height(x,z,dsOn);if(h!=null)return h}
  if(m==='laguna')return laguna.eye(x,z)
  const altitude=added.eye(m);if(altitude!=null)return altitude
  if(dsOn&&dsIn(x,z)&&['walk','hlubina','apart'].includes(m))return dFloor(x,z,m)
@@ -2509,7 +2513,8 @@ function fernWalk(x,z){
 }
 function valid(x,z,m=mode){
  if(m==='laguna')return laguna.valid(x,z)
- if(detailed&&m==='boat'&&x> -87.82&&x< -83.62&&Math.abs(z-416.62)<4.4)return false
+ if(detailed&&m==='boat'&&market.blocksBoat(x,z))return false
+ if(detailed&&m==='walk'){const ok=market.walk(x,z,dsOn);if(ok!=null)return ok}
  const pass=added.valid(x,z,m);if(pass!=null)return pass
  if(detailed&&m==='walk'){const ok=fernWalk(x,z);if(ok!==undefined)return ok}
  if(dsOn&&dsIn(x,z)){const ok=dPass(x,z,m);if(ok!=null)return ok}
@@ -2598,8 +2603,7 @@ function switchTo(m){
  relocate(p.x,p.z,m)
 }
 function entrance(){
- const at=closeShop()
- if(detailed&&at>=2){market.open(at-2,show);return}
+ if(shopAction()){visitShop();return}
  if(banka.near(cam.position,mode,dsOn&&detailed)){banka.open(show);return}
  if(mode==='laguna'){place(54);return}
  if(laguna.near(cam.position.x,cam.position.z,mode)){place(stops.indexOf(laguna.start));return}
@@ -2612,6 +2616,7 @@ function entrance(){
  }
  if(dsDoor())return;if(pelZvon())return;place(mode==='lower'?18:10)}
 function advance(dt){
+ if(inspected&&(turnX||turnY||['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown'].some(k=>keys.has(k))))clearWare(true)
  if(pelTick(dt))return
  if(walking){takeStep(dt);return}
  let u=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-turnY
@@ -2628,7 +2633,16 @@ function advance(dt){
  }
  if(mode==='laguna')p.y=laguna.eye(p.x,p.z)
  if(mode==='roofs')p.y=highEye('roofs',p.z)
- if(dsOn&&dsIn(p.x,p.z)&&['walk','hlubina','apart'].includes(mode))dStep(p)
+ const heightHere=detailed&&mode==='walk'?market.height(p.x,p.z,dsOn):null
+ if(stairTilt!==null){
+  if(heightHere==null||Math.abs(tilt-stairTilt)>.001||Math.abs(yaw-market.rooms[1].a+Math.PI/2)>.35)stairTilt=null
+  else{
+   tilt=stairTilt=.34*clamp((6.59-heightHere)/1.1,0,1);look()
+   if(tilt===0)stairTilt=null
+  }
+ }
+ if(heightHere!=null)p.y=heightHere
+ else if(dsOn&&dsIn(p.x,p.z)&&['walk','hlubina','apart'].includes(mode))dStep(p)
  else if(pelPatra.includes(mode)&&(pelUv(p.x,p.z)||pelPristan(p.x,p.z)))p.y=pelEye(p.x,p.z,mode)
  else if(silPatra.includes(mode)&&silUv(p.x,p.z))silMove(p)
  else if(rodPatra.includes(mode)&&rodUv(p.x,p.z))rodMove(p)
@@ -2661,34 +2675,115 @@ function quality(t=(performanceMode+1)%3){
  sun.shadow.mapSize.setScalar([1024,2048,4096][t]);fit();jump()
 }
 function fit(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();touch()}
-const market=erinMarket()
-market.dialog.addEventListener('close',()=>{reset();jump();score?.level()})
-$('shopVisit').onclick=entrance
 const flaskStop=DS.body.find(s=>s[0]==='Prasklá baňka')
 const shops=[fernStop,flaskStop,DS.body.find(s=>s[0]==='U Mořského válečníka'),D.stops.find(s=>s[0]==='Hospa na pilotech')]
-shops[2][6]=4.045
+shops[2][6]=3.96
+let mooring,inspected=null,cardRoom=null,stairTilt=null
+const [, ,arms,inn]=shops
+function shopAt(){
+ if(!detailed||mode!=='walk')return null
+ const {x,z}=cam.position,r=market.at(x,z,dsOn)
+ if(!r)return null
+ const [u,t]=r.local(x,z)
+ if(r.k&&(t< -11.48||t>6.5||Math.abs(u)>3.55))return null
+ if(!r.k&&(t< -4.25||t>6.32||Math.abs(u)>3.29))return null
+ return {r,u,t}
+}
+function dock(){
+ const r=market.rooms[1]
+ mooring={pos:cam.position.clone(),yaw,tilt}
+ activate('walk')
+ cam.position.copy(r.world(0,-10.54,1.68-4.08))
+ yaw=r.a-Math.PI/2;tilt=stairTilt=.34;look()
+ remember=cam.position.clone()
+ name(inn[0],'Vyjděte po schodech a projděte dveřmi. Na konci mola můžete znovu nastoupit.',D.districts[inn[7]])
+}
+function board(){
+ if(!mooring||!valid(mooring.pos.x,mooring.pos.z,'boat')){place(stops.indexOf(inn));return}
+ activate('boat');cam.position.copy(mooring.pos);yaw=mooring.yaw;tilt=mooring.tilt;look()
+ remember=cam.position.clone();mooring=null
+ name(inn[0],inn[1],D.districts[inn[7]])
+}
+function inspectWare(a,i){
+ const [title,price,desc]=market.goods[a.r.k][2][i]
+ const [point,size]=market.target(a.r,i)
+ const delta=point.sub(cam.position)
+ const previous=inspected?.previous||[yaw,tilt]
+ yaw=Math.atan2(-delta.x,-delta.z)
+ tilt=Math.atan2(delta.y,Math.hypot(delta.x,delta.z))
+ const fov=clamp(360/Math.PI*Math.atan(.76*Math.max(size.y,size.x/cam.aspect)/delta.length()),29,76)
+ inspected={i,fov,previous,r:a.r,pos:cam.position.clone(),yaw,tilt}
+ $('wareName').textContent=title+' · '+price+' stř.'
+ $('wareDesc').textContent='„'+desc+'“'
+ $('ware').hidden=false
+ look()
+}
+function clearWare(restore=false){
+ if(restore&&inspected){[yaw,tilt]=inspected.previous;look()}
+ inspected=null;$('ware').hidden=true
+}
+function shopAction(){
+ const a=shopAt()
+ if(inspected&&(!a||a.r!==inspected.r||cam.position.distanceTo(inspected.pos)>.06||
+    Math.abs(yaw-inspected.yaw)+Math.abs(tilt-inspected.tilt)>.055))clearWare()
+ if(!detailed)return ''
+ if(mode==='boat'&&closeShop()===3)return 'Přistát'
+ if(!a)return ''
+ if(a.r.k&&a.t< -9.19)return 'Do pramice'
+ if(a.t>1.3)return inspected?'Další zboží':'Prohlédnout'
+ return a.r.k&&a.t< -2.4?'Ke schodům':'Ke dveřím'
+}
+function visitShop(){
+ const a=shopAt()
+ if(!a){dock();return}
+ if(a.r.k&&a.t< -9.19){board();return}
+ if(a.t>1.3){inspectWare(a,inspected?(inspected.i+1)%3:0);return}
+ // Turn the player towards the door without moving or switching scenes.
+ const d=a.r.world(0,a.t<0?.21:-1).sub(cam.position)
+ yaw=Math.atan2(-d.x,-d.z);tilt=a.t< -2.46&&a.r.k?.32:0;look()
+}
+let downWare
+canvas.addEventListener('pointerdown',e=>{downWare={x:e.clientX,y:e.clientY}})
+canvas.addEventListener('click',e=>{
+ const a=shopAt()
+ if(!a||a.t<.62||modal()||!downWare||Math.hypot(e.clientX-downWare.x,e.clientY-downWare.y)>6)return
+ const b=canvas.getBoundingClientRect(),locked=document.pointerLockElement===canvas
+ const i=market.pick(a.r,cam,locked?0:2*(e.clientX-b.left)/b.width-1,locked?0:1-2*(e.clientY-b.top)/b.height)
+ if(i>=0)inspectWare(a,i)
+ else if(inspected){clearWare(true);touch()}
+})
+$('wareClose').onclick=()=>{clearWare(true);touch()}
+$('shopVisit').onclick=entrance
+
 const shopText=shops.map(s=>s[1])
+const fullText=shopText.slice()
+fullText[2]='Projděte z mola pod kotvou přímo k pultu. Klepněte na zboží nebo stiskněte E.'
+fullText[3]='Přistaňte u mola, vyjděte po schodech a vejděte do krčmy. Přesná poloha je odhad.'
 const shopButtons=[$('shopsPref'),$('shopsHere')]
 function closeShop(){
  const p=cam.position
  if(mode==='boat'&&Math.hypot(p.x+78.4,p.z-416)<32)return 3
  if(mode!=='walk')return -1
+ if(shopAt()?.r.k===1)return 3
  if(Math.hypot(p.x+4.25,p.z+287.18)<18)return 0
  if(dsOn&&Math.hypot(p.x+446,p.z+485.95)<8)return 1
  if(dsOn&&Math.hypot(p.x+446,p.z+446.1)<8)return 2
  return -1
 }
 function shopPref(on){
+ const prev=shopAt()
  detailed=on
  try{localStorage.setItem('erin.shops',on?'detail':'simple')}catch{}
  for(const btn of shopButtons)btn.setAttribute('aria-checked',String(on))
  const i=closeShop()
  for(const [j,s] of shops.entries()){
-  s[1]=on?shopText[j]:['Bylinářství na ostrově Okrąg. Přesná poloha je odhad.','Na tmavém štítu vyniká prasklé sklo.'][j]||shopText[j]
+  s[1]=on?fullText[j]:['Bylinářství na ostrově Okrąg. Přesná poloha je odhad.','Na tmavém štítu vyniká prasklé sklo.'][j]||shopText[j]
   if($('title').textContent===s[0])meta.textContent=s[1]
  }
  // Reposition only when the new wall, counter or pier obstructs this spot.
- if(i>=0&&(!valid(cam.position.x,cam.position.z,mode)||
+ if(!on&&prev?.r.k===1)board()
+ else if(!on&&prev&&prev.t> -1.92)place(stops.indexOf(arms))
+ else if(i>=0&&(!valid(cam.position.x,cam.position.z,mode)||
    (!on&&((i===1&&cam.position.x> -447.03)||(i===0&&fernWalk(cam.position.x,cam.position.z)===true)))))place(stops.indexOf(shops[i]))
  updateAction();jump()
 }
@@ -2696,10 +2791,20 @@ for(const btn of shopButtons)btn.onclick=()=>shopPref(!detailed)
 function updateAction(){
  const shopId=closeShop()
  if($('shopMode').hidden!==(shopId<0))$('shopMode').hidden=shopId<0
- const visit=detailed&&shopId>=2
+ const act=shopAction(),visit=act==='Přistát'||act==='Do pramice'||act==='Prohlédnout'||act==='Další zboží'
  if($('shopVisit').hidden===visit)$('shopVisit').hidden=!visit
+ if(visit&&$('shopVisit').textContent!==act)$('shopVisit').textContent=act
+ const a=shopAt(),inside=a&&a.t>.18?a.r:null
+ if(inside!==cardRoom){
+  if(inside)name(shops[inside.k+2][0],'Klepněte na zboží u pultu nebo použijte E.','Kupecká cesta · Interiér')
+  else if(cardRoom&&a)name(shops[a.r.k+2][0],a.r.k?'Po schodech se vrátíte k pramici.':arms[1],D.districts[shops[a.r.k+2][7]])
+  $('place').classList.toggle('shopInside',!!inside)
+  cardRoom=inside
+ }
+ if(a&&!a.r.ready)meta.textContent=a.r.failed?'Místnost se nepodařilo načíst. Zkusíme to znovu.':'Připravuji místnost…'
+ else if(a&&(meta.textContent.startsWith('Připravuji místnost')||meta.textContent.startsWith('Místnost se nepodařilo')))meta.textContent=shops[a.r.k+2][1]
  const px=cam.position.x,pz=cam.position.z,under=dsOn&&dsIn(px,pz)&&cam.position.y<-.01
- const prompt=visit?[shopId===3?'Do hospy':'Do obchodu']:banka.near(cam.position,mode,dsOn&&detailed)?['Lektvary']:mode==='laguna'?['Do člunu']:laguna.near(px,pz,mode)?['Ke dnu']:added.action(px,pz,mode)
+ const prompt=act?[act]:banka.near(cam.position,mode,dsOn&&detailed)?['Lektvary']:mode==='laguna'?['Do člunu']:laguna.near(px,pz,mode)?['Ke dnu']:added.action(px,pz,mode)
  if(prompt){
   const a=prompt[0]
   if($('enter').dataset.dsv!==a){$('enter').dataset.dsv=a;$('enter').innerHTML=a+' <kbd>E</kbd>'}
@@ -2841,10 +2946,11 @@ const actions={nightTrips:moments,duskClose:()=>$('dusk').close(),rain:drizzle,s
 for(const m of modes)actions[m]=()=>switchTo(m)
 for(const [id,f] of Object.entries(actions))$(id).onclick=f
 const shortcuts={KeyI:'nightTrips',KeyC:'rain',KeyM:'mapBtn',KeyN:'nightBtn',KeyB:'boat',KeyP:'walk',KeyV:'orbit',KeyH:'hide',KeyE:'enter',KeyF:'fly',KeyQ:'hq',Slash:'help',F1:'help',ArrowLeft:'prev',ArrowRight:'next'}
-const modal=()=>market.dialog.open||banka.dialog.open||$('guide').open||$('map').open||$('dusk').open
+const modal=()=>banka.dialog.open||$('guide').open||$('map').open||$('dusk').open
 addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.target.tagName==='INPUT')return
- if(market.dialog.open||banka.dialog.open)return
+ if(banka.dialog.open)return
+ if(inspected&&e.code==='Escape'){clearWare(true);touch();return}
  if(modal()){if(e.code==='KeyI'&&$('dusk').open)$('dusk').close();if(e.code==='KeyM'&&$('map').open)$('map').close();return}
  if(e.ctrlKey&&!['KeyW','KeyS','KeyA','KeyD','ControlLeft','ControlRight'].includes(e.code))return
  if(!e.repeat&&(e.key?.toLowerCase()==='z'||e.code==='KeyZ')){toggleSound();return}
@@ -2903,7 +3009,6 @@ function render(now){
  }
 }
 function byHash(){
- if(market.dialog.open)market.dialog.close()
  if(location.hash==='#lektvary'){if(!detailed)shopPref(true);dsSet(true);place(stops.findIndex(s=>s[0]==='Prasklá baňka'),false);requestAnimationFrame(()=>banka.open(show));return}
  if(/^#dvojisvet[nd]?$/.test(location.hash)){dsSet(true);if(location.hash.endsWith('n'))mood(2);if(location.hash.endsWith('d'))mood(1);bird(dsV);return}
  if(/^#p[12]_/.test(location.hash)){
@@ -2925,6 +3030,12 @@ function byHash(){
  else place(6,false)
 }
 banka.pick(canvas,()=>!modal()&&banka.near(cam.position,mode,dsOn&&detailed),show)
+// Shared positions inside a shop need the room before the walkability check.
+if(detailed&&/^#p[12]_/.test(location.hash)){
+ const [,,,x,,z]=location.hash.slice(4).split('_').map(Number)
+ const r=market.at(x,z,location.hash.startsWith('#p2_'))
+ if(r)await market.load(r)
+}
 navEvents();prepareWalkers();base();quality(performanceMode);mood(0);shopPref(detailed);byHash();draw();inset();$('wait').hidden=true
 toast(mode==='orbit'?'Kliknutím vyberte místo · tažením otočte pohled':dsOn?'Dvojí svět · X porovnáte s rokem 848 · K molům zahájí procházku':'WASD chůze · M plán · N čas · X Dvojí svět · Z zvuk',6500)
 addEventListener('hashchange',byHash)

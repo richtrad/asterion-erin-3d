@@ -128,31 +128,81 @@ function erinHouses(D,cache,geometry,variants){
   pot(x,.224,1.046,.249,.056,brass)
   box(x,.416,1,.068,.071,.22,iron)
  }
- finish('DS · Výloha U Mořského válečníka',[[-446.18,2.28,-446.10,-PI/2,1,1,1]],92)
+ finish('DS · Výloha U Mořského válečníka',[[-445.52,2.32,-443.76,-PI/2,.63,.94,.75]],98)
  variants.set(D.groups.at(-1)[7],true)
-
- // Hospa. Samostatná příjezdová lávka se síťovinou na západní straně.
- for(let j=-9;j<=9;j++)box(.19,j*.36,0,2.14,.349,.17,j%2?oak:0x85482c)
- for(const j of [-3.15,0,3.15]){
-  pot(1,j,-5.95,.154,7.14,beam)
-  pot(1,j,.76,.177,.16,stone)
-  if(j)lamp(1,j,1.18)
- }
- for(let i=-1;i<=1;i+=2){
-  rod(1,1.09,i*3.15,1,.72,i*1.575,.045,stone)
-  rod(1,.72,i*1.575,1,1.09,0,.045,stone)
-  for(const z of [1.32,2.18,2.94]){
-   pot(-.225,z*i,.16,.383,.908,oak)
-   for(const y of [.218,.56,.931])pot(-.225,z*i,y,.405,.067,iron)
+ // Local +z faces out of the doorway, both on the pier and above the lagoon.
+ for(let k=0;k<2;k++){
+  const a=k?.088:0,c=cos(a),s=sin(a)
+  const origin=k?[-78.4-5.9*c,4.91,416+5.9*s]:[-445.04,2.32,-446.10]
+  const trim=k?wine:sea
+  for(const side of [-1,1]){
+   const u=side*1.003
+   box(u,-.19,0,.197,.91,2.76,beam)
+   box(u,.29,.03,.146,.11,2.65,trim)
+   for(const h of [.07,.34,2.29,2.54])box(u,.24,h,.231,.26,.073,brass)
   }
+  box(0,-.19,2.58,2.26,.98,.18,beam)
+  box(0,.27,2.45,2.41,.2,.17,trim)
+  box(0,.31,2.61,2.58,.26,.056,brass)
+  for(let i=-1;i<=1;i++)ball(i*.215,.405,2.54,.043,.051,.043,brass)
+  // Conceal the sawn edge and the seam between the city deck and the floor.
+  box(0,-.04,-.048,1.96,1.02,.079,oak)
+  box(0,.43,.018,1.93,.074,.02,brass)
+  box(0,-.56,2.69,2.04,.16,.68,beam)
+  if(!k){
+   lamp(-1.36,.32,1.83)
+   for(let j=0;j<2;j++){
+    const u=-1.87-j*.76
+    pot(u,.49,.01,.37,.85,oak)
+    for(const y of [.12,.68])pot(u,.49,y,.385,.066,iron)
+    for(let i=0;i<5;i++){
+     const v=u-.17+i*.084,h=1.5+.25*cos(i)
+     rod(v,.81,.49,v-.05,h,.49,.032,oak)
+     rod(v-.05,h,.49,v-.05,h+.19,.49,.046,steel)
+    }
+   }
+  }else{
+   // A low landing, 21 steps and the level deck are one continuous walk.
+   for(let i=-9;i<=9;i++)box(i*.36,1.36,-.17,.352,2.22,.17,i%2?oak:0x85482c)
+   for(const side of [-1,1]){
+    for(const u of [1.13,2.96]){
+     pot(u*side,2.37,-5.24,.104,6.35,beam)
+     pot(u*side,2.37,.89,.124,.091,brass)
+    }
+    lamp(1.13*side,2.37,1.105)
+    rod(side*1.13,1.03,2.37,side*2.96,1.03,2.37,.055,stone)
+    for(const j of [1.57,2.48]){
+     pot(side*j,1.015,0,.39,.87,oak)
+     for(const y of [.092,.66])pot(side*j,1.015,y,.418,.061,iron)
+    }
+    rod(side*.86,-.235,2.38,side*.86,-4.315,9.24,.146,beam)
+    for(const i of [2,5])pot(side*.86,2.46+.96*i,-5.45,.125,5.25-4.08*i/7,beam)
+    for(let i=0;i<=7;i++){
+     const y=-4.08*i/7,z=2.46+.96*i
+     pot(side*.971,z,y-.47,.063,1.46,beam)
+     if(i)rod(side*.971,y+.983,z,side*.971,y+.983+4.08/7,z-.96,.061,brass)
+    }
+    pot(1.34*side,11.13,-5.23,.158,1.92,beam)
+    lamp(1.34*side,11.13,-3.32)
+   }
+   for(let i=0;i<21;i++){
+    const y=-4.08*(i+.5)/21,z=2.62+.32*i
+    box(0,z,y-.223,2.04,.33,.222,i%2?oak:0x85482c)
+    box(0,z+.148,y-.037,2.04,.049,.035,stone)
+   }
+   for(let i=0;i<7;i++)box(0,9.34+i*.32,-4.23,3.03,.311,.15,i%2?oak:0x85482c)
+   // Fish sign, beside the opening towards the harbour.
+   rod(-2.01,2.09,.07,-2.01,2.09,.35,.735,brass)
+   rod(-2.01,2.09,.35,-2.01,2.09,.38,.678,wine)
+   for(const j of [-1,1]){
+    rod(-2.53,2.09,.398,-2.07,2.09+j*.259,.398,.033,parch)
+    rod(-2.07,2.09+j*.259,.398,-1.47,2.09-j*.218,.398,.033,parch)
+   }
+   ball(-2.28,.411,2.1,.052,.044,.052,parch)
+  }
+  finish(k?'Schodiště a molo u Hospy':'DS · Otevřený krám zbrojíře',[[...origin,-PI/2+a,1,1,1]],k?290:120)
+  variants.set(D.groups.at(-1)[7],true)
  }
- for(const z of [-.54,.54])rod(-.9,.13,z,1.03,-3.69,z,.066,beam)
- for(let i=0;i<13;i++)rod(-.87+i*.157,.12-.308*i,-.575,-.87+i*.157,.12-.308*i,.575,.051,oak)
- for(let j=0;j<9;j++)rod(-.97,3.92,j*.305-2.85,-.97,1.88+j*.089,j*.305-2.85,.018,stone)
- for(let j=0;j<7;j++)rod(-.97,3.92-j*.34,-2.85,-.97,3.92-j*.22,-.41,.016,stone)
- for(let j=0;j<5;j++)ball(-.915,j*.61-2.85,3.92,.1,.1,.1,j%2?clay:parch)
- finish('Přístaviště u Hospy',[[-85.42,4.695,416.62,PI+.088,1,1,1]],137)
- variants.set(D.groups.at(-1)[7],true)
 
  // Sluneční odsolování. Zkorodovaná aparatura věže a udržované soupravy na hřebenech.
  function still(worn){

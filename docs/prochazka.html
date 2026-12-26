@@ -91,32 +91,25 @@ nav button{padding:7px 10px}
 .shopSwitch[aria-checked=true]::before{background:radial-gradient(circle at 16px 6px,#afeeda 4px,transparent 5px),#235960;border-color:#95e3d2}
 #shopVisit{padding:5px 10px;color:var(--sea);font-size:13px;border-color:#95e3d299}
 @media(max-width:650px){#shopMode{gap:4px}#shopMode button{font-size:12px;padding:6px 7px}}
-#market{width:min(1120px,96vw);max-width:96vw;max-height:94dvh;padding:clamp(12px,2vw,24px);background:#091f27;overflow:auto}
-#market .mkHead,#mkGoods button{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#market .mkHead{margin-bottom:14px}
-#market h2{margin:0;color:var(--tea);font:clamp(21px,3vw,32px) Georgia,serif}
-#mkBack{flex:none}
-.mkBody{display:grid;grid-template-columns:minmax(0,1fr) min(30vw,320px);gap:18px;margin-bottom:12px}
-#mkView{position:static;width:100%;height:min(53vh,490px,43vw);border-radius:8px;display:block;cursor:pointer}
-#mkGoods{display:grid;gap:6px}
-#mkGoods button span,#mkPrice,#market small{color:var(--sea)}
-#mkTools,#mkTools div{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-#mkTools{margin-top:8px}
-#mkTools div{margin-left:auto}
-#mkTools button{padding:7px 10px}
-#market [aria-pressed=true]{border-color:#ecc27f;color:var(--tea);background:#294449}
-#mkDetail{padding:14px 0 0}
-#mkName{font:22px Georgia;color:var(--tea)}
-#mkDesc{margin:6px 0 12px}
-@media(max-width:750px){
- .mkBody{grid-template-columns:1fr;gap:10px}
- #mkView{height:clamp(185px,34svh,59vw)}
- #mkTools button{padding:6px 8px}
- #mkGoods{grid-template-columns:repeat(3,1fr);gap:4px}
- #mkGoods button{display:block;padding:6px 3px;line-height:1.25}
- #mkGoods button span{display:block;font-size:12px;margin-top:3px}
- #market .mkHead{position:sticky;top:-12px;background:#091f27;padding:6px 0;z-index:1}
+#place.shopInside:has(#ware[hidden]){bottom:auto;top:94px;padding:6px 10px;width:max-content;max-width:90vw;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ui:has(#place.shopInside) #compass{visibility:hidden}
+#place.shopInside:has(#ware[hidden]) :is(#label,#info,#shopVisit){display:none}
+#place.shopInside:has(#ware[hidden]) #title{font:18px Georgia;margin:4px 0}
+#place.shopInside:has(#ware[hidden]) #shopMode{margin:0}
+#place.shopInside #copyHere{order:3;float:none;margin:0}
+#place.shopInside #copyHere span{display:none}
+@media(max-width:650px){
+ #place.shopInside:has(#ware[hidden]){top:103px;padding:4px 7px}
+ #place.shopInside:has(#ware[hidden]) #title{display:none}
 }
+@media(max-height:490px){#place.shopInside:has(#ware[hidden]){top:70px}#place.shopInside:has(#ware[hidden]) #title{display:none}}
+#ware{max-width:min(335px,65vw);font-size:14px}
+#wareName{color:var(--tea);font:20px Georgia}
+#wareClose{float:right;padding:1px 9px;margin-left:6px}
+#wareDesc{margin:4px 0}
+#ware small{color:var(--sea)}
+#place:has(#ware:not([hidden])) :is(#copyHere,#label,#title,#info){display:none}
+@media(max-width:650px){#ware{font-size:12px}#wareName{font-size:16px}#place:has(#ware:not([hidden])){max-width:84vw}}
 </style></head>
 <body><canvas id="scene" aria-label="Volná procházka po Erinu"></canvas>
 <section id="ui"><div id="namesMap" aria-hidden="true" hidden></div><div id="cil" hidden aria-hidden="true"><div id="cilInfo"><b></b><span></span></div></div><div id="glass"></div>
@@ -124,7 +117,7 @@ nav button{padding:7px 10px}
 <nav><button id="dsBtn" aria-pressed="false"><span id="dsBadge">＋</span>Dvojí svět <kbd>X</kbd></button><button id="dsGo" hidden>K molům</button><button id="nightTrips">Po setmění <kbd>I</kbd></button><button id="mapBtn">Plán <kbd>M</kbd></button><button id="trails">Trasy <kbd>T</kbd></button><button id="nightBtn">Noc <kbd>N</kbd></button><button id="rain" aria-pressed="false">Déšť <kbd>C</kbd></button><button id="sound" aria-pressed="false">Zvuk <kbd>Z</kbd></button><button id="hq">Kvalita</button><button id="help">Ovládání <kbd>?</kbd></button></nav></header>
 <div id="trip" hidden><select id="route" aria-label="Pěší trasa"></select><button id="drive">Vyjít</button><button id="end">Ukončit</button><div id="progress"></div></div>
 <div id="hint">Táhněte myší pro rozhlížení · WASD pro pohyb · Shift pro zrychlení</div>
-<aside id="place"><button type="button" id="copyHere" title="Kopírovat odkaz na pohled · R" aria-label="Kopírovat odkaz na pohled"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 6l1-1 2-2a5.7 5.7 0 018 8l-3 3a5.6 5.6 0 01-8-.3M14 18l-3 3a5.7 5.7 0 01-8-8l3-3a5.6 5.6 0 018 .3"/></svg><span>Odkaz</span></button><div id="label"></div><h1 id="title"></h1><div id="info"></div><div id="shopMode" hidden><button type="button" class="shopSwitch" id="shopsHere" role="switch" aria-checked="true">Detailní obchody</button><button type="button" id="shopVisit" hidden>Vstoupit</button></div></aside>
+<aside id="place"><button type="button" id="copyHere" title="Kopírovat odkaz na pohled · R" aria-label="Kopírovat odkaz na pohled"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 6l1-1 2-2a5.7 5.7 0 018 8l-3 3a5.6 5.6 0 01-8-.3M14 18l-3 3a5.7 5.7 0 01-8-8l3-3a5.6 5.6 0 018 .3"/></svg><span>Odkaz</span></button><div id="label"></div><h1 id="title"></h1><div id="info"></div><div id="ware" hidden aria-live="polite"><button id="wareClose" aria-label="Zavřít popis">×</button><strong id="wareName"></strong><p id="wareDesc"></p><small>Kupecká cesta · návrh cen ve stříbrných</small></div><div id="shopMode" hidden><button type="button" class="shopSwitch" id="shopsHere" role="switch" aria-checked="true">Detailní obchody</button><button type="button" id="shopVisit" hidden>Přistát</button></div></aside>
 <div id="cross"></div><canvas id="compass" width="330" height="330" title="Otevřít plán"></canvas>
 <div class="bar"><div class="pack"><button id="prev" title="Předchozí místo">‹</button><button id="next">Další místo <kbd>→</kbd></button></div><div class="pack"><button id="walk">Pěšky <kbd>P</kbd></button><button id="boat">Pramice <kbd>B</kbd></button><button id="fly">Let <kbd>F</kbd></button><button id="orbit">Nadhled <kbd>V</kbd></button></div><div id="nameGroup" class="pack" hidden><button type="button" id="nameMain" aria-pressed="true" aria-controls="namesMap" aria-keyshortcuts="Shift+N" title="Skrýt nebo zobrazit názvy · Shift + N"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 5l5-3 6 3 5-3v13l-5 3-6-3-5 3zM7 2v13m6-10v13"/></svg>Názvy <kbd>⇧N</kbd></button><button type="button" id="nameOpts" title="Vybrat skupiny názvů" aria-label="Vybrat skupiny názvů" aria-controls="namePanel" aria-expanded="false"><svg width="15" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 9l6-6 6 6"/></svg></button></div><div class="pack"><button id="enter">Pod hladinu <kbd>E</kbd></button><button id="hide" title="Skrýt rozhraní · klávesa H">Skrýt <kbd>H</kbd></button></div></div><div id="namePanel" role="group" aria-labelledby="nameCaption" hidden><strong class="eyebrow" id="nameCaption">Názvy v nadhledu</strong><label><input id="nameAreas" type="checkbox" checked>Čtvrti</label><label><input id="nameIsles" type="checkbox" checked>Ostrovy a plošiny</label><label><input id="nameSites" type="checkbox" checked>Významné budovy</label><small>Přibližte si město kolečkem nebo dvěma prsty pro další názvy.</small></div></section>
 <dialog id="map"><div id="head"><h2>Plán Erinu</h2><button id="dsMapBtn">Přidat Dvojí svět</button><button id="back">Zavřít ×</button></div><div id="layout"><div><canvas width="1960" height="1300" id="chart"></canvas><p class="note">Kliknutím na bod otevřete zastávku. Kliknutí mimo bod přenese na nejbližší volnou plochu nebo do člunu. Zlatě je vyznačen Mořský oblouk.</p></div><div><input id="search" placeholder="Hledat místo nebo čtvrť" type="search"><div id="list"></div></div></div></dialog>
@@ -138,6 +131,7 @@ nav button{padding:7px 10px}
 <p><b>O</b> přenese do otevřené lodi Siaronova chrámu a zpět k jeho úpatí. <b>Page Up / Down</b> střídá jednotlivé ochozy. <b>Z</b> zapne okolní zvuky i zvonkohru. Na plánu jsou vstupy 33, 74 a 111.</p><p><b>W A S D</b> nebo šipky nahoru a dolů ovládají pohyb. Držte <b>Shift</b> pro zrychlení. Táhněte myší pro otáčení, dvojklik zachytí kurzor, Esc jej uvolní. Šipky do stran přepnou zastávku.</p>
 <p>V nadhledu tlačítkem <b>Názvy</b> nebo zkratkou <b>Shift + N</b> zapnete a vypnete popisky. Šipka vedle tlačítka umožní zvlášť vybrat čtvrti, ostrovy a plošiny nebo významné budovy. Při přiblížení přibudou podrobnosti. Kliknutí prochází přes nápisy na místo pod nimi.</p>
 <p><b>P</b> postaví na nejbližší volné místo na pevnině. <b>B</b> přenese na vodu. <b>F</b> uvolní let, mezerník stoupá a Ctrl klesá. <b>V</b> otevře nadhled. Klikněte nebo klepněte na ulici, most či molo a pokračujte pěšky. U domu vybereme blízké volné místo. Na splavné vodě nastoupíte do pramice. <b>V</b> vás po přesunu vrátí do stejného záběru. V nadhledu tažením otáčíte město, kolečkem přibližujete a pravým tlačítkem posouváte střed. Opakované V střídá pohledy.</p>
+<p>S volbou <b>Detailní obchody</b> můžete vejít pod kotvou do obchodu U Mořského válečníka. U Hospy na pilotech stiskněte v pramici <b>E</b> a vyjděte po schodech. Nahoře projděte otevřenými dveřmi. Zboží u obou pultů si přiblížíte kliknutím nebo klávesou <b>E</b>. <b>Esc</b> vrátí pohled. U dolního konce schodů se klávesou <b>E</b> vrátíte do pramice.</p>
 <p>V Dvojím světě na východním mole najdete Prasklou baňku. Před obchodem i u pultu otevře <b>E</b> polici s lektvary. Každou baňku můžete rozvířit dotykem. Lektvary a vybavení jsou autorskou interpretací.</p>
 <p><b>M</b> otevře plán s vyhledáváním. <b>E</b> vede do podmořského sálu chrámu Dvou světů a zpátky. <b>Q</b> mění kvalitu, <b>H</b> skryje a vrátí rozhraní. <b>R</b> vrátí na začátek zastávky.</p>
 <p><b>L</b> objedná převoz mezi Jižním nábřežím a Dragovým molem. Stejnou klávesou jej pozastavíte. Od Dragova mola vede cesta pod domem přes sad ke Skleněné stráni. V průchodu vejděte doprava do hospody. U západní stěny jsou schody k čajovně a terase. <b>J</b> vede k Bdělosti a zpátky. <b>U</b> přepíná patra Prosperity, <b>K</b> u paláce nabízí vstup do sklepní části s upozorněním na děj. Patra a sál rady najdete také přes M.</p>
@@ -145,21 +139,6 @@ nav button{padding:7px 10px}
 <p><b>T</b> nabídne 29 pěších tras. Tlačítko <b>Vyjít</b> spustí chůzi, mezerník ji pozastaví a znovu rozběhne. Přidržením Shift zrychlíte. Vlastní krok klávesou W, A, S nebo D ukončí vedení. Průběh trasy uvidíte v plánu.</p>
 <p>Na dotykové obrazovce táhněte vlevo pro chůzi a vpravo pro pohled. Nejlépe funguje na počítači s WebGL 2.</p>
 <p class="note">Kruhová věž je interpretace kresby u Siarona ve Vzestupu temných bohů, s. 27–28. Vzhled vychází hlavně z knihy Šíp v zádech, s. 224–227. Počet opěr, proporce a řešení kružeb jsou autorské.</p><p class="note">Podle Z hlubin zelené a modré, s. 7–15, 106 a 144. Dispozice podle plánu Tomáše Zahradníčka. Navigační kresba vychází z modelu. Stavební detaily doplňují knihy Šíp v zádech a Vločka v plamenech, jejichž děj není pevně spojen s koncem 848. Zástavba a drobná síť ulic jsou autorskou interpretací. Osvětlení místností, odstíny, déšť a syntetické zvuky jsou autorským zpracováním. Staré město vychází z Vločky v plamenech, s. 28–36. Plošiny, osvětlení, Vodní trh a Siaron ze Šípu v zádech, s. 31–39, 49–58, 102–116, 154–169, 206–209 a 224–227.</p><p id="stat" class="note"></p></dialog>
-<dialog id="market" aria-labelledby="mkTitle">
- <div class="mkHead"><div><div class="eyebrow">Erin · Kupecká cesta</div><h2 id="mkTitle"></h2></div>
- <button id="mkBack" autofocus>Zpět do Erinu ×</button></div>
- <div class="mkBody">
-  <div><p id="mkState" role="status"></p><canvas id="mkView" aria-label="Interiér a zboží na pultu"></canvas>
-   <div id="mkTools"><button data-view="0">Od dveří</button><button data-view="1">U pultu</button><button data-view="2">Detail</button>
-    <div><button data-move="a" aria-label="Otočit vlevo">↶</button><button data-move="w" aria-label="Vpřed">↑</button><button data-move="s" aria-label="Vzad">↓</button><button data-move="d" aria-label="Otočit vpravo">↷</button></div></div>
-  </div>
-  <div><div id="mkGoods"></div>
-   <div id="mkDetail" aria-live="polite"><strong id="mkName"></strong> · <span id="mkPrice"></span><p id="mkDesc"></p></div>
-   <small>Klepnutím na předmět nebo jeho název zobrazíte detail. W/S pro chůzi, A/D pro otočení.</small>
-  </div>
- </div>
- <small>Návrh interiéru a sortimentu · Atlas Křemen · pracovní ceny ve stříbrných</small>
-</dialog>
 <dialog id="banka" aria-labelledby="pb-title">
 <button type="button" class="pb-close" aria-label="Zpět do Erinu" autofocus>×</button>
 <small>ERIN · DVOJÍ SVĚT</small><h2 id="pb-title">Prasklá baňka</h2>
@@ -175,4 +154,4 @@ nav button{padding:7px 10px}
 <div id="wait"><small class="eyebrow">Tara · Zlatá laguna</small><h1>ERIN</h1><i></i><span>Rozbaluji podklady…</span></div>
 
 <script>window.addEventListener('error',e=>document.querySelector('#wait span').textContent=e.message)</script>
-<script src="js/three.js?v=ad182106a7bede"></script><script src="js/domy.js?v=495f1ff12865a7"></script><script src="js/dno.js?v=b4727fa58794a0"></script><script src="js/banka.js?v=dda4a6cb3455a1"></script><script src="js/kramy.js?v=bf3f9e60b4d10c"></script><script src="js/erin.js?v=da12e3f24c5426"></script></body></html>
+<script src="js/three.js?v=ad182106a7bede"></script><script src="js/domy.js?v=1d28ef91a49fd9"></script><script src="js/dno.js?v=b4727fa58794a0"></script><script src="js/banka.js?v=dda4a6cb3455a1"></script><script src="js/kramy.js?v=e54042b3960fb6"></script><script src="js/erin.js?v=099badacea10b6"></script></body></html>
