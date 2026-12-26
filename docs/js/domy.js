@@ -1,5 +1,5 @@
 // Erin • doplňky k městskému modelu. Metry, Y vzhůru, místní +Z k jižnímu průčelí.
-function erinHouses(D,cache,geometry){
+function erinHouses(D,cache,geometry,variants){
  'use strict'
  const {sin,cos,hypot,PI,abs}=Math, ground=3.24,step=3.7
  const beam=0x5c362a,oak=0x995630,ink=0x382934,brass=0xe6a24f,stone=0xb08561,
@@ -94,6 +94,66 @@ function erinHouses(D,cache,geometry){
    }
   }
  }
+ // U Mořského válečníka. Původní stánek zůstává v úsporné podobě.
+ const stall=D.groups.find(g=>g[0]==='DS · Elixíry, sklo a odměrky')
+ variants.set(stall[7],false)
+ const pointDown=new CylinderGeometry(.052,.001,.137,4)
+ const steel=0x9abdc5,edge=0xdff4ee,iron=0x304353,sea=0x126067
+ box(0,-.36,0,3.8,.22,2.77,ink)
+ for(let i=-9;i<=9;i++)box(i*.19,-.23,.1,.18,.07,2.45,i%2?0x183e49:0x1e4950)
+ for(const i of [-1,1]){
+  box(i*1.79,0,0,.19,.47,2.77,beam)
+  for(const y of [.12,.87,2.38,2.59])box(i*1.79,0,y,.23,.5,.083,brass)
+  lamp(i*1.7,.32,1.71)
+  for(let k=0;k<3;k++){
+   const x=i*(.68+k*.346),l=1.02-k*.122
+   part(pointDown,x,1.112,-.115,1.31,1,.87,steel,PI/4)
+   box(x,-.115,1.18,.098,.064,l,steel)
+   box(x-.032,-.077,1.18,.025,.014,l,edge)
+   box(x,-.089,1.18+l,.304,.12,.064,brass)
+   pot(x,-.09,1.24+l,.044,.252,k===1?wine:oak)
+   ball(x,-.09,1.51+l,.069,.069,.067,brass)
+  }
+ }
+ for(const [z,y,w,d,h,c] of [[0,2.61,4,.86,.16,oak],[0,2.78,4.14,.94,.06,brass],[.18,0,3.48,.67,.88,beam],[.18,.88,3.62,.80,.095,brass],[.18,.97,3.78,.81,.065,oak]])box(0,z,y,w,d,h,c)
+ for(let i=-4;i<=4;i++){
+  box(i*.38,.534,.09,.349,.052,.72,i%2?sea:0x143e4c)
+  ball(i*.38,.58,.67,.038,.03,.038,brass)
+ }
+ for(const [r,d,c] of [[.511,0,brass],[.46,.04,wine],[.376,.07,iron],[.108,.102,brass]])
+  rod(0,1.81,d,0,1.81,d+.08,r,c)
+ for(let i=0;i<10;i++)ball(.423*cos(i*PI/5),.136,1.81+.423*sin(i*PI/5),.027,.023,.027,brass)
+ for(const x of [-1.22,1.22]){
+  ball(x,.224,1.066,.237,.202,.24,steel)
+  pot(x,.224,1.046,.249,.056,brass)
+  box(x,.416,1,.068,.071,.22,iron)
+ }
+ finish('DS · Výloha U Mořského válečníka',[[-446.18,2.28,-446.10,-PI/2,1,1,1]],92)
+ variants.set(D.groups.at(-1)[7],true)
+
+ // Hospa. Samostatná příjezdová lávka se síťovinou na západní straně.
+ for(let j=-9;j<=9;j++)box(.19,j*.36,0,2.14,.349,.17,j%2?oak:0x85482c)
+ for(const j of [-3.15,0,3.15]){
+  pot(1,j,-5.95,.154,7.14,beam)
+  pot(1,j,.76,.177,.16,stone)
+  if(j)lamp(1,j,1.18)
+ }
+ for(let i=-1;i<=1;i+=2){
+  rod(1,1.09,i*3.15,1,.72,i*1.575,.045,stone)
+  rod(1,.72,i*1.575,1,1.09,0,.045,stone)
+  for(const z of [1.32,2.18,2.94]){
+   pot(-.225,z*i,.16,.383,.908,oak)
+   for(const y of [.218,.56,.931])pot(-.225,z*i,y,.405,.067,iron)
+  }
+ }
+ for(const z of [-.54,.54])rod(-.9,.13,z,1.03,-3.69,z,.066,beam)
+ for(let i=0;i<13;i++)rod(-.87+i*.157,.12-.308*i,-.575,-.87+i*.157,.12-.308*i,.575,.051,oak)
+ for(let j=0;j<9;j++)rod(-.97,3.92,j*.305-2.85,-.97,1.88+j*.089,j*.305-2.85,.018,stone)
+ for(let j=0;j<7;j++)rod(-.97,3.92-j*.34,-2.85,-.97,3.92-j*.22,-.41,.016,stone)
+ for(let j=0;j<5;j++)ball(-.915,j*.61-2.85,3.92,.1,.1,.1,j%2?clay:parch)
+ finish('Přístaviště u Hospy',[[-85.42,4.695,416.62,PI+.088,1,1,1]],137)
+ variants.set(D.groups.at(-1)[7],true)
+
  // Sluneční odsolování. Zkorodovaná aparatura věže a udržované soupravy na hřebenech.
  function still(worn){
   const metal=worn?0x98603f:0xb66e38,glass=worn?0x69aaa2:0x68bdbc

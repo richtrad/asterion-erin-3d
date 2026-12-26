@@ -1,6 +1,6 @@
 // Prasklá baňka • Dvojí svět, východní molo, 868 k. l.
 // The shelf and the inspection view share the same five meshes and GLSL materials.
-function erinBanka(D,cache,town,raw,clock,cam){
+function erinBanka(D,cache,town,raw,clock,cam,variants){
  'use strict'
  const {pieces,flasks}=JSON.parse(new TextDecoder().decode(raw))
  function shape([rows,indices],glass=false){
@@ -28,6 +28,9 @@ function erinBanka(D,cache,town,raw,clock,cam){
  const pier=D.groups.find(g=>g[0]==='DS · U krámků')
  const booth=D.groups.find(g=>g[0]==='DS · Elixíry, sklo a odměrky.001')
  if(pos<0||!pier||!booth)throw Error('Chybí parcela Prasklé baňky')
+ const oldBooth=booth.slice(),oldPier=pier.slice()
+ oldPier[7]=pier[7].slice()
+ const oldFront=['DS · Původní krám Baňky',...facade.slice(1,7),[facade[7][pos]]]
  const ids=pieces.map(p=>{
   const g=shape(p),id=D.geom.length
   D.geom.push([0,0,0,0,g.attributes.position.count,g.index.count,g.boundingBox.min.toArray(),g.boundingBox.getSize(new Vector3()).toArray(),false])
@@ -35,9 +38,16 @@ function erinBanka(D,cache,town,raw,clock,cam){
   return id
  })
  D.groups.push(['DS · Průčelí Prasklé baňky',...ids.slice(0,3),...facade.slice(4,7),facade[7].splice(pos,1)])
+ const front=D.groups.at(-1)
+ front[7]=front[7].slice()
  pier[1]=pier[2]=pier[3]=ids[3]
  const origin=[-445.04,2.28,-485.95,-Math.PI/2,1,1,1]
  booth.splice(0,8,'DS · Výdejna Prasklé baňky',ids[4],ids[4],ids[4],0,0,145,[origin])
+ for(const g of [oldBooth,oldPier,oldFront]){
+  variants.set(g[7],false)
+  D.groups.push(g)
+ }
+ for(const g of [booth,pier,front])variants.set(g[7],true)
  const stop=D.ds.body.find(s=>s[0]==='Prasklá baňka')
  stop[1]='Vejděte pod mosazný oblouk. Tlačítkem Lektvary nebo klávesou E otevřete polici s pěti vzorky.'
  stop[6]=4.21

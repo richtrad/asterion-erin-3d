@@ -6,6 +6,8 @@ Pracovní 3D rekonstrukce Erinu na konci roku 848 k. l. pro autory, vypravěče 
 
 ![Procházka po Mořském oblouku](docs/dilo/oblouk.jpg)
 
+**Detailní obchody** lze přepnout u místa nebo v nabídce Ovládání. Jedna volba platí pro čtyři místa a ukládá se v prohlížeči. Jednoduchá varianta ponechá původní stavby. V detailní podobě u [Mořského válečníka](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m160) a [Hospy na pilotech](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m110) otevře **E** nebo tlačítko **Vstoupit** samostatnou 3D prohlídku. W/S posouvá pohled, A/D otáčí. Kliknutím na předmět nebo jeho jméno otevřete detail. Esc vás vrátí na původní místo. Křemenovy interiéry, zboží a ceny jsou autorské návrhy pro webovou procházku.
+
 [Zlaté kapradí na Okrągu](https://richtrad.github.io/asterion-erin-3d/prochazka.html#kapradi) · Od mostu poznáš obchod podle zlatého listu mezi truhlíky. Vstup vpravo od pultu vede až k policím s lektvary. Krámek je zatím jen ve webové procházce.
 
 ## Kam chceš sestoupit?
