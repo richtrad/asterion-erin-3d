@@ -486,6 +486,7 @@ function geometry(id){
  g.boundingSphere=new Sphere(V(min[0]+w[0]*.5,min[1]+w[1]*.5,min[2]+w[2]*.5),Math.hypot(...w)/2)
  geometryCache.set(id,g);return g
 }
+const added=erinHouses(D,geometryCache,geometry)
 const caps=new Map(),dimensions=new Map()
 for(const [name,h,m,l,r1,r2,z,entries] of D.groups){
  const info=null
@@ -1859,8 +1860,9 @@ function pelTick(dt){
 
 // Odkaz pro autory je uložen pouze za znakem #. Hodnoty z odkazu ověřujeme před vstupem.
 const shareBase='https://richtrad.github.io/asterion-erin-3d/prochazka.html'
-const shareModes=['walk','boat','fly','orbit','lookout','study','top','attic','roofs','winds','council','ambit','lower','caj','stran','rod1','rod2','sil1','sil2','sil3','sil4','predsin','hlubina','apart']
+const shareModes=['walk','boat','fly','orbit','lookout','study','top','attic','roofs','winds','council','ambit','lower','caj','stran','rod1','rod2','sil1','sil2','sil3','sil4','predsin','hlubina','apart','bd1','bd2','bd3','bd4','bd5']
 function addressHere(){
+ if(mode==='chodba')return shareBase+'#pirko'
  if(mode==='cellar')return shareBase+'#m87'
  const n=shareModes.indexOf(mode)
  if(n===-1)return shareBase+stopHash(index)
@@ -1913,9 +1915,9 @@ $('copyHere').onclick=shareHere
 // Dvojí svět · roky 862–868. Všechny souřadnice v metrech od jižního mostu.
 // Nová zastávka má vlastní adresu. Čísla starších odkazů na Dvojí svět zůstávají platná.
 const fernStop=['Zlaté kapradí · Okrąg','Vůně vanilky se táhne až na most. Kolem pultu projdete zprava. Ostrov známe z Krvavého přílivu, přesné místo je náš návrh.',-10.55984,273.17902,-4.78851,283.69065,5.87,1,0]
-const stopHash=i=>D.stops[i]===fernStop?'#kapradi':'#m'+(i+1)
+const stopHash=i=>D.stops[i]===fernStop?'#kapradi':added.hashes[added.stops.indexOf(D.stops[i])]||'#m'+(i+1)
 const DS=D.ds,dsN=D.stops.length,dsV=D.views.length,dsR=D.routes.length
-D.stops.push(fernStop)
+D.stops.push(...added.stops,fernStop)
 let dsOn=false
 const dsIn=(x,z)=>x>-604&&x< -255&&z< -402&&z> -548
 function dBox(x,y,r,eps=0){
@@ -2004,7 +2006,7 @@ function dsSet(on,travel=false){
  endTour()
  // Při změně období zůstává krámek na konci seznamu, aby trasy používaly původní čísla.
  const atShop=D.stops[index]===fernStop
- D.stops.pop()
+ const extraIndex=added.stops.indexOf(D.stops[index]);D.stops.splice(-added.stops.length-1)
  dsOn=on
  if(on){
   D.stops.push(...DS.body);D.views.push(...DS.views);D.routes.push(...DS.trasy)
@@ -2014,8 +2016,9 @@ function dsSet(on,travel=false){
   while($('route').length>dsR)$('route').remove(dsR)
   if($('route').selectedIndex<0)$('route').selectedIndex=0
  }
- D.stops.push(fernStop)
+ D.stops.push(...added.stops,fernStop)
  if(atShop)index=D.stops.length-1
+ else if(extraIndex>=0)index=D.stops.length-1-added.stops.length+extraIndex
  const x=cam.position.x,z=cam.position.z
  dsUI();base();jump();atlas.refresh()
  if(travel){
@@ -2032,7 +2035,7 @@ function dsSet(on,travel=false){
     if(cam.position.y<18){cam.position.set(-536,135,-338);control.target.set(-465,0,-470);control.update()}
     orbitId=-1;name('Severní laguna','X přidá pozdější mola a domy na mořském dně.','Erin · 848 k. l.')
    }else if(index>=dsN||dsIn(x,z)){if(mode==='walk')cam.position.y=highEye('walk',z,x);describe()}
-   if(index>=dsN&&!atShop)index=0
+   if(index>=dsN&&!atShop&&extraIndex<0)index=0
    toast('Erin · konec roku 848. Severní laguna je opět volná.')
   }
   try{history.replaceState(null,'','#'+addressHere().split('#')[1])}catch(e){}
@@ -2392,8 +2395,9 @@ const stops=D.stops, views=D.views,keys=new Set(),modes=['walk','boat','fly','or
 const bits=name=>{const s=atob(D[name]);D[name]=null;return Uint8Array.from(s,c=>c.charCodeAt(0))}
 const land=bits('pesky'),sea=bits('lod'),eye=D.H+1.68
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=Math.hypot
-function levelMode(j){return ({'-1':'lower','-2':'lookout','-3':'study','-4':'top','-5':'attic','-6':'winds','-7':'roofs','-8':'council','-9':'caj','-10':'stran','-11':'rod1','-12':'rod2','-13':'sil1','-14':'sil2','-15':'sil3','-16':'sil4','-17':'predsin','-18':'hlubina','-19':'apart',2:'boat'})[j]||'walk'}
+function levelMode(j){return ({'-1':'lower','-2':'lookout','-3':'study','-4':'top','-5':'attic','-6':'winds','-7':'roofs','-8':'council','-9':'caj','-10':'stran','-11':'rod1','-12':'rod2','-13':'sil1','-14':'sil2','-15':'sil3','-16':'sil4','-17':'predsin','-18':'hlubina','-19':'apart','-20':'fly',2:'boat'})[j]||'walk'}
 function highEye(m,z,x=cam.position.x){
+ const altitude=added.eye(m);if(altitude!=null)return altitude
  if(dsOn&&dsIn(x,z)&&['walk','hlubina','apart'].includes(m))return dFloor(x,z,m)
  if(pelPatra.includes(m)&&(pelUv(x,z)||pelPristan(x,z)))return pelEye(x,z,m)
  if(silPatra.includes(m)&&silUv(x,z))return silEye(x,z,m)
@@ -2481,6 +2485,7 @@ function fernWalk(x,z){
  if(v> -5.8&&u>.61&&u<1.78)return false
 }
 function valid(x,z,m=mode){
+ const pass=added.valid(x,z,m);if(pass!=null)return pass
  if(m==='walk'){const ok=fernWalk(x,z);if(ok!==undefined)return ok}
  if(dsOn&&dsIn(x,z)){const ok=dPass(x,z,m);if(ok!=null)return ok}
  if(m==='apart'||m==='hlubina')return false
@@ -2519,11 +2524,12 @@ function activate(m){
  for(const a of modes)$(a).classList.toggle('on',a===m)
  $('enter').innerHTML=m==='lower'?'Na břeh <kbd>E</kbd>':'Pod hladinu <kbd>E</kbd>'
  $('cross').hidden=m==='orbit';if(control.enabled&&document.pointerLockElement)document.exitPointerLock()
- if(water)water.visible=m!=='lower'&&m!=='cellar'
+ delete $('enter').dataset.dsv
+ if(water)water.visible=m!=='chodba'&&m!=='lower'&&m!=='cellar'
  jump()
 }
 function place(i,hash=true){
- if(!dsOn&&i>dsN&&i<dsN+DS.body.length)dsSet(true)
+ if(!dsOn&&i>dsN&&i<dsN+DS.body.length&&!added.stops.includes(D.stops[i])&&D.stops[i]!==fernStop)dsSet(true)
  index=(i+stops.length)%stops.length
  const [title,desc,x,y,X,Y,z,ds,j]=stops[index],m=levelMode(j)
  activate(m);cam.position.set(x,highEye(m,-y,x),-y)
@@ -2566,7 +2572,15 @@ function switchTo(m){
  }
  relocate(p.x,p.z,m)
 }
-function entrance(){if(dsDoor())return;if(pelZvon())return;place(mode==='lower'?18:10)}
+function entrance(){
+ const a=added.action(cam.position.x,cam.position.z,mode)
+ if(a){
+  const [,m,x,z,dir,title,detail]=a
+  if(!m){toast('Dojděte k jednomu z žebříků a stiskněte E.');return}
+  activate(m);cam.position.set(x,highEye(m,z,x),z);yaw=dir;tilt=-.07;look()
+  name(title,detail,'Erinská třída');toast(detail,2600);return
+ }
+ if(dsDoor())return;if(pelZvon())return;place(mode==='lower'?18:10)}
 function advance(dt){
  if(pelTick(dt))return
  if(walking){takeStep(dt);return}
@@ -2618,7 +2632,11 @@ function quality(t=(performanceMode+1)%3){
 function fit(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();touch()}
 function updateAction(){
  const px=cam.position.x,pz=cam.position.z,under=dsOn&&dsIn(px,pz)&&cam.position.y<-.01
- if(dsOn&&dsIn(px,pz)&&mode!=='orbit'&&px> -573){
+ const prompt=added.action(px,pz,mode)
+ if(prompt){
+  const a=prompt[0]
+  if($('enter').dataset.dsv!==a){$('enter').dataset.dsv=a;$('enter').innerHTML=a+' <kbd>E</kbd>'}
+ }else if(dsOn&&dsIn(px,pz)&&mode!=='orbit'&&px> -573){
   let a=mode==='hlubina'?'Ke schodům':mode==='apart'?'Do taverny':dsInn(px,pz)?'Podvodní pokoj':'Pod hladinu'
   if($('enter').dataset.dsv!==a){$('enter').dataset.dsv=a;$('enter').innerHTML=a+' <kbd>E</kbd>'}
  }else if($('enter').dataset.dsv){delete $('enter').dataset.dsv;if(mode!=='lower')$('enter').innerHTML='Pod hladinu <kbd>E</kbd>'}
@@ -2829,6 +2847,8 @@ function byHash(){
  const tier=/^#o(\d+)/.exec(location.hash);if(tier){floorOfWind(+tier[1]-1);return}
  const st=/^#s([1-6])$/.exec(location.hash);if(st){eveningStop(+st[1]-1);return}
  const a=/^#([mv])(\d+)/.exec(location.hash)
+ const extra=added.hashes.indexOf(location.hash.replace(/[nd]$/,''))
+ if(extra>=0){place(stops.indexOf(added.stops[extra]),false);return}
  if(/^#kapradi[nd]?$/.test(location.hash)){place(stops.length-1,false);return}
  if(a&&a[1]==='v')bird(+a[2]-1)
  else if(a){const n=+a[2];if(!dsOn&&n>dsN&&n<=dsN+DS.body.length)dsSet(true);place(n-1,false)}
@@ -2837,7 +2857,7 @@ function byHash(){
 navEvents();prepareWalkers();base();quality(performanceMode);mood(0);byHash();draw();inset();$('wait').hidden=true
 toast(mode==='orbit'?'Kliknutím vyberte místo · tažením otočte pohled':dsOn?'Dvojí svět · X porovnáte s rokem 848 · K molům zahájí procházku':'WASD chůze · M plán · N čas · X Dvojí svět · Z zvuk',6500)
 addEventListener('hashchange',byHash)
-window.erin={ds:()=>dsOn,addressHere,place,bird,valid,advance,quality,stops,mode:()=>mode,view:()=>[...cam.position.toArray(),yaw,tilt,index,mode,performanceMode],stats:()=>[...frameStats,frame,gpu],draw:()=>{jump();draw()},test:()=>stops.map(s=>valid(s[2],-s[3],levelMode(s[8])))}
+window.erin={roofCount:added.roofCount,ds:()=>dsOn,addressHere,place,bird,valid,advance,quality,stops,mode:()=>mode,view:()=>[...cam.position.toArray(),yaw,tilt,index,mode,performanceMode],stats:()=>[...frameStats,frame,gpu],draw:()=>{jump();draw()},test:()=>stops.map(s=>valid(s[2],-s[3],levelMode(s[8])))}
 Object.assign(window.erin,{sound:()=>score?.stats(),nightState:()=>[period,gentle,postEnabled,sources,rainy,lanterns.length],mood,checkTrails,trail:()=>[route?.[0],along,walking],point,relocate})
 requestAnimationFrame(render)
 })().catch(err=>{document.querySelector('#wait span').textContent='Načtení se nezdařilo. '+err.message;console.error(err)})
