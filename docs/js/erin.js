@@ -4,7 +4,7 @@ const $=q=>document.getElementById(q),canvas=$('scene'), meta=$('info'), V=(x,y,
 const meter=$('wait').querySelector('span')
 if(location.protocol==='file:')throw Error('Pro spuštění z disku použijte soubor Erin.html z vydání na GitHubu.')
 if(!window.DecompressionStream)throw Error('Je potřeba aktuální prohlížeč s podporou rozbalování gzip.')
-let total=0;const limit=50950672
+let total=0;const limit=51454624
 async function rozbalit(url){
  const r=await fetch(url,{credentials:'omit'})
  if(!r.ok)throw Error('Data modelu se nenačetla ('+r.status+'). Obnovte stránku.')
@@ -16,7 +16,7 @@ async function rozbalit(url){
  return new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 meter.textContent='Načítám model města…'
-const [buffer,data]=await Promise.all([rozbalit('data/model.bin?v=153575e5054271'),rozbalit('data/mesta.bin?v=80cc6379088eb4')])
+const [buffer,data,fernBuffer]=await Promise.all([rozbalit('data/model.bin?v=153575e5054271'),rozbalit('data/mesta.bin?v=80cc6379088eb4'),rozbalit('data/kapradi.bin?v=57e18f3e2068a6')])
 $('wait').querySelector('span').textContent='Připravuji ulice a stíny…'
 const D=JSON.parse(new TextDecoder().decode(data))
 const scale=1.6, W=(x,z,h)=>V((x-600)*scale,h,(z-400)*scale)
@@ -457,22 +457,31 @@ surface.onBeforeCompile=shader=>{
   #include <output_fragment>`)
  .replace('#include <fog_fragment>',`#include <fog_fragment>\n if(packNight>.5)gl_FragColor.rgb=sqrt(max(gl_FragColor.rgb,vec3(0.)));`)
 }
+// Zlaté kapradí: samostatná blízká geometrie jediné parcely na Okrągu.
+// Původní síť ostatních domů i vzdálené podoby jsou společné.
+const fernMesh=D.geom.length
+D.geom.push([0, 738564, 1230940, 1723316, 123094, 166875, [-5.319978218416223, -0.016437255159963072, -7.56703764884568], [11.116886681858194, 13.734437667147267, 13.976933122144585], false])
+const block=D.groups.find(g=>g[0]==='Dům 12 • 2')
+const shop=block[7].findIndex(e=>Math.abs(e[0]+4.2457)<.001&&Math.abs(e[2]+287.18176)<.001)
+if(shop<0)throw Error('Chybí parcela na Okrągu.')
+D.groups.push(['Zlaté kapradí',fernMesh,block[2],block[3],125,block[5],block[6],block[7].splice(shop,1)])
 function geometry(id){
  if(geometryCache.has(id))return geometryCache.get(id)
+ const source=id===fernMesh?fernBuffer:buffer
  const [op,on,oc,oi,n,t,min,w,wide]=D.geom[id],g=new BufferGeometry()
  let p
- if(wide)p=new Float32Array(buffer,op,n*3)
+ if(wide)p=new Float32Array(source,op,n*3)
  else{
-  const v=new Uint16Array(buffer,op,n*3);p=new Float32Array(n*3)
+  const v=new Uint16Array(source,op,n*3);p=new Float32Array(n*3)
   for(let i=0;i<3;i++){let b=min[i],a=w[i]/65535;for(let j=i;j<v.length;j+=3)p[j]=v[j]*a+b}
  }
- const norms=new InterleavedBuffer(new Int8Array(buffer,on,n*4),4)
+ const norms=new InterleavedBuffer(new Int8Array(source,on,n*4),4)
  g.setAttribute('position',new BufferAttribute(p,3))
  g.setAttribute('normal',new InterleavedBufferAttribute(norms,3,0,true))
  g.setAttribute('curved',new InterleavedBufferAttribute(norms,1,3,true))
- g.setAttribute('pigment',new BufferAttribute(new Uint8Array(buffer,oc,n*4),4,true))
+ g.setAttribute('pigment',new BufferAttribute(new Uint8Array(source,oc,n*4),4,true))
  const typ=n<65536?Uint16Array:Uint32Array
- g.setIndex(new BufferAttribute(new typ(buffer,oi,t),1))
+ g.setIndex(new BufferAttribute(new typ(source,oi,t),1))
  g.boundingBox=new Box3(V(...min),V(...min).add(V(...w)))
  g.boundingSphere=new Sphere(V(min[0]+w[0]*.5,min[1]+w[1]*.5,min[2]+w[2]*.5),Math.hypot(...w)/2)
  geometryCache.set(id,g);return g
@@ -917,6 +926,7 @@ for(const s of batches){
   let posted=false
   for(const [a,b,c,k,part] of lamps){
    const X=x+matrix[0]*a+matrix[8]*c,Y=y+matrix[5]*b,Z=z+matrix[2]*a+matrix[10]*c
+   if(k===17&&s.name==='Zlaté kapradí')continue // jedna záře na lucernu, ne na každou plošku skla
    if(k===17||k===21){
     if(sign&&posted)continue
     posted=true
@@ -941,6 +951,11 @@ for(const s of batches){
  }
 }
 fromNorth=false
+// Teplý odraz na prkenné podlaze a na omítce za dvojicí luceren.
+for(const [x,z,w] of [[-1.04,3.98,.27],[2.42,1.9,.21],[-5.029,-1.34,.16],[-5.029,1.34,.16]]){
+ const c=Math.cos(.3157273464),s=Math.sin(.3157273464)
+ pool(-4.2457+c*x+s*z,5.67,-287.18176-s*x+c*z,0,w)
+}
 for(const [x,y,z,seed] of kiosk){
  if(z>328||seed%5===0)continue
  floatLamp(x,y+1.93,z,null,.255,seed%6===4?1:0)
@@ -1848,7 +1863,7 @@ const shareModes=['walk','boat','fly','orbit','lookout','study','top','attic','r
 function addressHere(){
  if(mode==='cellar')return shareBase+'#m87'
  const n=shareModes.indexOf(mode)
- if(n===-1)return shareBase+'#m'+(index+1)
+ if(n===-1)return shareBase+stopHash(index)
  const p=cam.position.toArray(),q=control.target
  const orient=mode==='orbit'?[q.x,q.y,q.z]:[yaw,tilt,ambit]
  return shareBase+(dsOn?'#p2_':'#p1_')+[n,period,Number(rainy),...p,...orient].map((e,i)=>Number(e.toFixed(i>=6?5:3))).join('_')
@@ -1896,7 +1911,11 @@ $('copyHere').onclick=shareHere
 
 
 // Dvojí svět · roky 862–868. Všechny souřadnice v metrech od jižního mostu.
+// Nová zastávka má vlastní adresu. Čísla starších odkazů na Dvojí svět zůstávají platná.
+const fernStop=['Zlaté kapradí · Okrąg','Vůně vanilky se táhne až na most. Kolem pultu projdete zprava. Ostrov známe z Krvavého přílivu, přesné místo je náš návrh.',-10.55984,273.17902,-4.78851,283.69065,5.87,1,0]
+const stopHash=i=>D.stops[i]===fernStop?'#kapradi':'#m'+(i+1)
 const DS=D.ds,dsN=D.stops.length,dsV=D.views.length,dsR=D.routes.length
+D.stops.push(fernStop)
 let dsOn=false
 const dsIn=(x,z)=>x>-604&&x< -255&&z< -402&&z> -548
 function dBox(x,y,r,eps=0){
@@ -1983,6 +2002,9 @@ function dsSet(on,travel=false){
  if(on===dsOn)return
  navCancel();navReturn=null;$('orbit').title='Nadhled · V'
  endTour()
+ // Při změně období zůstává krámek na konci seznamu, aby trasy používaly původní čísla.
+ const atShop=D.stops[index]===fernStop
+ D.stops.pop()
  dsOn=on
  if(on){
   D.stops.push(...DS.body);D.views.push(...DS.views);D.routes.push(...DS.trasy)
@@ -1992,6 +2014,8 @@ function dsSet(on,travel=false){
   while($('route').length>dsR)$('route').remove(dsR)
   if($('route').selectedIndex<0)$('route').selectedIndex=0
  }
+ D.stops.push(fernStop)
+ if(atShop)index=D.stops.length-1
  const x=cam.position.x,z=cam.position.z
  dsUI();base();jump();atlas.refresh()
  if(travel){
@@ -2008,7 +2032,7 @@ function dsSet(on,travel=false){
     if(cam.position.y<18){cam.position.set(-536,135,-338);control.target.set(-465,0,-470);control.update()}
     orbitId=-1;name('Severní laguna','X přidá pozdější mola a domy na mořském dně.','Erin · 848 k. l.')
    }else if(index>=dsN||dsIn(x,z)){if(mode==='walk')cam.position.y=highEye('walk',z,x);describe()}
-   if(index>=dsN)index=0
+   if(index>=dsN&&!atShop)index=0
    toast('Erin · konec roku 848. Severní laguna je opět volná.')
   }
   try{history.replaceState(null,'','#'+addressHere().split('#')[1])}catch(e){}
@@ -2224,7 +2248,7 @@ const atlas=(()=>{
  }catch{}
  let remembered=all.map(box=>box.checked)
  if(!shown)for(const box of all)box.checked=false
- const points=[["area","Staré město",546,-118,19,10,0],["area","Ostrovní město",-211,245,19,10,0],["area","Nové město",-225,-225,19,10,0],["area","Moymyrovo město",-118,-461,19,10,0],["area","Dvojí svět",-449,469,19,10,1],["isle","Polnoc",-573.75,372.42,14,9,0],["isle","Murawa",-621.91,243.74,14,4,0],["isle","Statek",-721.24,133.4,14,6,0],["isle","Kawalek",-797.35,-13.19,14,8,0],["isle","Wyspa",-753.69,-227.36,14,6,0],["isle","Poldr Mjelisna",-613.97,138.01,5,9,0],["isle","Maluch",-566.46,73.03,14,4,0],["isle","Butrymský ostrov",-459.0,200.0,14,9,0],["isle","Sagovec",-304.0,275.0,14,8,0],["isle","Akademický ostrov",-129.17,211.86,14,6,0],["isle","Okrąg",-25.16,356.12,14,8,0],["isle","Univerzitní ostrov",154.0,456.0,14,8,0],["isle","Stocznja",343.0,335.0,14,9,0],["isle","Leb",-470.09,39.73,14,6,0],["isle","Czerep",-350.79,50.42,14,4,0],["isle","Otoczak",-164.41,55.46,14,4,0],["isle","Namulisko",-13.97,144.63,14,6,0],["isle","Ogród",99.0,101.0,14,9,0],["isle","Adamonův ostrov",171.13,-83.46,14,6,0],["isle","Klusek",-388.41,-83.65,14,8,0],["isle","Petreni",-273.69,-127.5,14,4,0],["isle","Gorazdův ostrov",-122.03,-101.5,14,6,0],["isle","Větrný ostrov",845.0,53.0,14,9,0],["isle","Jeřábova plošina",-472.24,-371.51,14,4,0],["isle","Plošina Země šelem",-322.23,-373.07,14,6,0],["isle","Lidjina plošina",-229.16,-367.26,14,8,0],["isle","Henrykova plošina",-43.79,-370.52,14,4,0],["isle","Lutowčina plošina",55.41,-380.67,14,4,0],["isle","Ognikova plošina",156.6,-405.56,14,4,0],["isle","Truskawčina plošina",-352.38,-484.39,14,6,0],["isle","Žurawčina plošina",-163.39,-457.49,14,4,0],["isle","Dragova plošina",-42.0,-482.0,14,9,0],["isle","Wjazova plošina",52.14,-457.59,14,4,0],["isle","Kašina plošina",35.19,-529.31,14,4,0],["isle","Skrytkova plošina",186.23,-507.63,14,4,0],["isle","Hulova plošina",297.69,-519.49,14,4,0],["isle","Dunrilin ostrov",120.0,-277.0,13,9,0],["site","Chrám Dvou světů",-617.6,515.2,30.68,9,0],["site","Borovecko-Butrymský palác",-465.6,390.4,21.13,6,0],["site","Butrymský palác",-451.2,254.4,18,9,0],["site","Tržnice Stakjanů",-766.4,-70.4,18,8,0],["site","Palác Stankiewiczů",-571.2,-25.6,21.97,6,0],["site","Palác Siczinských",-590.4,-310.4,21.55,6,0],["site","Chrám Mořské pěny",-305.6,88.0,38.11,6,0],["site","U krále Caorlada",-254.4,73.6,17.11,6,0],["site","Palác Petreni",-240.0,-76.8,20.92,6,0],["site","Gorazdova šermířská škola",-134.4,-99.2,13.94,8,0],["site","Námořní univerzita",140.8,388.8,49.42,9,0],["site","Palác Stakjanů",169.6,-81.6,22.6,6,0],["site","Žraločí vížka",396.8,68.8,49.75,8,0],["site","Joštova pevnost",563.2,147.2,43.04,10,0],["site","Siaronův chrám",851.2,107.2,92,10,0],["site","Gilda Kalista",496.0,-158.4,22.18,6,0],["site","Stará radnice",409.6,-240.0,51.12,9,0],["site","Palác Sileziů",572.8,-225.6,18,8,0],["site","Nová radnice",7.43,-194,66,10,0],["site","Chrám Mirtal",-124.8,-236.8,60.62,8,0],["site","Pelíšek",-384.0,-256.0,25.02,8,0],["site","Gilda Země šelem",-313.6,-377.6,20.71,6,0],["site","Palác Vodnianských",350.4,-401.6,24.07,9,0],["site","Chrám Bílého delfína",619.2,22.4,39.58,8,0],["site","Dům kněžky Zagraxis",656.0,17.6,17.25,4,0],["site","Obchodní akademie",-161.6,200.0,49.42,6,0],["site","Sklárna Butrymů",-462.4,196.8,24.44,4,0],["site","Loděnice na Stocznji",444.8,435.2,8.24,8,0],["site","Štočkovy sušené planice",-70.4,-228.8,12.54,4,0],["site","Rybí krev",44.8,-222.4,16.69,4,0],["site","Dunrilin chrám",-323.2,-240.0,38.11,4,0],["site","Tkalcovna Siczinských",-62.4,72.0,24.44,4,0],["site","Papírna Krakoreckých",-297.6,246.4,24.44,4,0],["site","Stolárna Sileziů",57.12,54.4,24.44,8,0],["site","Nízké sklady Stocznje",264.0,227.2,18.27,4,0],["site","Sklady Zálivu vrby",272.0,-60.8,17.85,4,0],["site","Hulova věž",313.6,-580.8,8.2,6,0],["site","Rybí brána",265.6,-166.4,25,7,0],["site","Palác Prosperity",491.2,-264,19,7,0],["site","Bukvasův palác",651.2,-174.4,22,5,0],["site","Špitál na Lebu",-480,46.4,20,6,0],["site","Butrymský pivovar",-350.4,51.2,31,7,0],["site","Pekařství U Bočka",-332.8,88,15,4,0],["site","Stakjanská porcelánka",-144,-70.4,26,6,0],["site","Hospa",-78.4,-416,13,6,0],["site","Skleněná stráň",-28.15,-481.2,12,9,0],["site","Větrný mlýn",-347.2,-486.4,29,8,0],["site","Strážnice numonů",-480.72,429.77,10,6,1],["site","U Mořského válečníka",-439.76,446.1,10,6,1],["site","Prasklá baňka",-439.76,485.95,9,5,1],["site","Krev moře",-332.64,481.18,12,6,1],["site","Palác Dieryů",-467.79,458,13,9,1],["site","U Děravé plachty",-453.49,504.88,12,8,1],["site","Sarapisova katedrála",-380,470.84,21.5,10,1]].map(([kind,text,x,north,h,rank,ds])=>{
+ const points=[["site","Zlaté kapradí",-4.25,287.18,18,6,0],["area","Staré město",546,-118,19,10,0],["area","Ostrovní město",-211,245,19,10,0],["area","Nové město",-225,-225,19,10,0],["area","Moymyrovo město",-118,-461,19,10,0],["area","Dvojí svět",-449,469,19,10,1],["isle","Polnoc",-573.75,372.42,14,9,0],["isle","Murawa",-621.91,243.74,14,4,0],["isle","Statek",-721.24,133.4,14,6,0],["isle","Kawalek",-797.35,-13.19,14,8,0],["isle","Wyspa",-753.69,-227.36,14,6,0],["isle","Poldr Mjelisna",-613.97,138.01,5,9,0],["isle","Maluch",-566.46,73.03,14,4,0],["isle","Butrymský ostrov",-459.0,200.0,14,9,0],["isle","Sagovec",-304.0,275.0,14,8,0],["isle","Akademický ostrov",-129.17,211.86,14,6,0],["isle","Okrąg",-25.16,356.12,14,8,0],["isle","Univerzitní ostrov",154.0,456.0,14,8,0],["isle","Stocznja",343.0,335.0,14,9,0],["isle","Leb",-470.09,39.73,14,6,0],["isle","Czerep",-350.79,50.42,14,4,0],["isle","Otoczak",-164.41,55.46,14,4,0],["isle","Namulisko",-13.97,144.63,14,6,0],["isle","Ogród",99.0,101.0,14,9,0],["isle","Adamonův ostrov",171.13,-83.46,14,6,0],["isle","Klusek",-388.41,-83.65,14,8,0],["isle","Petreni",-273.69,-127.5,14,4,0],["isle","Gorazdův ostrov",-122.03,-101.5,14,6,0],["isle","Větrný ostrov",845.0,53.0,14,9,0],["isle","Jeřábova plošina",-472.24,-371.51,14,4,0],["isle","Plošina Země šelem",-322.23,-373.07,14,6,0],["isle","Lidjina plošina",-229.16,-367.26,14,8,0],["isle","Henrykova plošina",-43.79,-370.52,14,4,0],["isle","Lutowčina plošina",55.41,-380.67,14,4,0],["isle","Ognikova plošina",156.6,-405.56,14,4,0],["isle","Truskawčina plošina",-352.38,-484.39,14,6,0],["isle","Žurawčina plošina",-163.39,-457.49,14,4,0],["isle","Dragova plošina",-42.0,-482.0,14,9,0],["isle","Wjazova plošina",52.14,-457.59,14,4,0],["isle","Kašina plošina",35.19,-529.31,14,4,0],["isle","Skrytkova plošina",186.23,-507.63,14,4,0],["isle","Hulova plošina",297.69,-519.49,14,4,0],["isle","Dunrilin ostrov",120.0,-277.0,13,9,0],["site","Chrám Dvou světů",-617.6,515.2,30.68,9,0],["site","Borovecko-Butrymský palác",-465.6,390.4,21.13,6,0],["site","Butrymský palác",-451.2,254.4,18,9,0],["site","Tržnice Stakjanů",-766.4,-70.4,18,8,0],["site","Palác Stankiewiczů",-571.2,-25.6,21.97,6,0],["site","Palác Siczinských",-590.4,-310.4,21.55,6,0],["site","Chrám Mořské pěny",-305.6,88.0,38.11,6,0],["site","U krále Caorlada",-254.4,73.6,17.11,6,0],["site","Palác Petreni",-240.0,-76.8,20.92,6,0],["site","Gorazdova šermířská škola",-134.4,-99.2,13.94,8,0],["site","Námořní univerzita",140.8,388.8,49.42,9,0],["site","Palác Stakjanů",169.6,-81.6,22.6,6,0],["site","Žraločí vížka",396.8,68.8,49.75,8,0],["site","Joštova pevnost",563.2,147.2,43.04,10,0],["site","Siaronův chrám",851.2,107.2,92,10,0],["site","Gilda Kalista",496.0,-158.4,22.18,6,0],["site","Stará radnice",409.6,-240.0,51.12,9,0],["site","Palác Sileziů",572.8,-225.6,18,8,0],["site","Nová radnice",7.43,-194,66,10,0],["site","Chrám Mirtal",-124.8,-236.8,60.62,8,0],["site","Pelíšek",-384.0,-256.0,25.02,8,0],["site","Gilda Země šelem",-313.6,-377.6,20.71,6,0],["site","Palác Vodnianských",350.4,-401.6,24.07,9,0],["site","Chrám Bílého delfína",619.2,22.4,39.58,8,0],["site","Dům kněžky Zagraxis",656.0,17.6,17.25,4,0],["site","Obchodní akademie",-161.6,200.0,49.42,6,0],["site","Sklárna Butrymů",-462.4,196.8,24.44,4,0],["site","Loděnice na Stocznji",444.8,435.2,8.24,8,0],["site","Štočkovy sušené planice",-70.4,-228.8,12.54,4,0],["site","Rybí krev",44.8,-222.4,16.69,4,0],["site","Dunrilin chrám",-323.2,-240.0,38.11,4,0],["site","Tkalcovna Siczinských",-62.4,72.0,24.44,4,0],["site","Papírna Krakoreckých",-297.6,246.4,24.44,4,0],["site","Stolárna Sileziů",57.12,54.4,24.44,8,0],["site","Nízké sklady Stocznje",264.0,227.2,18.27,4,0],["site","Sklady Zálivu vrby",272.0,-60.8,17.85,4,0],["site","Hulova věž",313.6,-580.8,8.2,6,0],["site","Rybí brána",265.6,-166.4,25,7,0],["site","Palác Prosperity",491.2,-264,19,7,0],["site","Bukvasův palác",651.2,-174.4,22,5,0],["site","Špitál na Lebu",-480,46.4,20,6,0],["site","Butrymský pivovar",-350.4,51.2,31,7,0],["site","Pekařství U Bočka",-332.8,88,15,4,0],["site","Stakjanská porcelánka",-144,-70.4,26,6,0],["site","Hospa",-78.4,-416,13,6,0],["site","Skleněná stráň",-28.15,-481.2,12,9,0],["site","Větrný mlýn",-347.2,-486.4,29,8,0],["site","Strážnice numonů",-480.72,429.77,10,6,1],["site","U Mořského válečníka",-439.76,446.1,10,6,1],["site","Prasklá baňka",-439.76,485.95,9,5,1],["site","Krev moře",-332.64,481.18,12,6,1],["site","Palác Dieryů",-467.79,458,13,9,1],["site","U Děravé plachty",-453.49,504.88,12,8,1],["site","Sarapisova katedrála",-380,470.84,21.5,10,1]].map(([kind,text,x,north,h,rank,ds])=>{
   const tag=document.createElement('span')
   tag.className='placeName '+kind;tag.textContent=text;tag.hidden=true
   layer.append(tag)
@@ -2438,7 +2462,26 @@ function floorOfWind(j){
  name('Siaron • '+(j+1)+'. podlaží','Page Up a Page Down volí ochoz. O přejde do horní lodi.','Větrný ostrov · '+(5.3*j).toFixed(1).replace('.',',')+' m nad dlažbou')
  try{history.replaceState(null,'','#o'+(j+1))}catch(e){}
 }
+// Lokální souřadnice krámu v metrech. Levý bok má truhlíky nad chodníkem.
+function fernWalk(x,z){
+ const dx=x+4.2457,dz=z+287.18176
+ if(Math.abs(dx)>10||Math.abs(dz)>10)return
+ const c=Math.cos(.3157273464),s=Math.sin(.3157273464)
+ const u=c*dx-s*dz,v=-s*dx-c*dz
+ if(v>5.49||v< -6.85||u< -5.26||u>4.77)return
+ if(v>=-5.5){
+  if(u< -3.48||u>3.37||v>3.59)return false
+  if(v< -4.58)return u>1.82&&u<3.03||u<.55&&u> -2.02
+  if(v< -3.88&&((u>.55&&u<1.82)||u< -2.02||u>3.03))return false
+  if(v< -.23&&v> -3.91)return u>1.68&&u<3.03
+  return true
+ }
+ if(v> -6.6&&((u>1.82&&u<3.03)||(u> -2.02&&u<.55)))return true
+ if(v> -6.82&&((u> -4.52&&u< -2.07)||(u>3.11&&u<4.64)))return false
+ if(v> -5.8&&u>.61&&u<1.78)return false
+}
 function valid(x,z,m=mode){
+ if(m==='walk'){const ok=fernWalk(x,z);if(ok!==undefined)return ok}
  if(dsOn&&dsIn(x,z)){const ok=dPass(x,z,m);if(ok!=null)return ok}
  if(m==='apart'||m==='hlubina')return false
  if(pelPatra.includes(m)&&(pelUv(x,z)||pelPristan(x,z)))return pelValid(x,z,m)
@@ -2480,14 +2523,14 @@ function activate(m){
  jump()
 }
 function place(i,hash=true){
- if(!dsOn&&i>=dsN&&i<dsN+DS.body.length)dsSet(true)
+ if(!dsOn&&i>dsN&&i<dsN+DS.body.length)dsSet(true)
  index=(i+stops.length)%stops.length
  const [title,desc,x,y,X,Y,z,ds,j]=stops[index],m=levelMode(j)
  activate(m);cam.position.set(x,highEye(m,-y,x),-y)
  yaw=Math.atan2(x-X,Y-y);tilt=clamp(Math.atan2(z-cam.position.y,dist(Y-y,X-x)),-.62,.65);look()
  name(title,desc,D.districts[ds]+' · '+(index+1)+' / '+stops.length)
  remember=cam.position.clone()
- if(hash)try{history.replaceState(null,'','#m'+(index+1))}catch(e){}
+ if(hash)try{history.replaceState(null,'',stopHash(index))}catch(e){}
 }
 function relocate(x,z,m){
  if(m==='walk'&&mode==='lower'){place(18);return}
@@ -2636,6 +2679,7 @@ function paintMap(){
  for(let i=0;i<stops.length;i++){
   const [n,d,X,Y,xx,yy,z,t,k]=stops[i]
   let x=mapX(X),y=mapY(Y)
+  if(stops[i]===fernStop){dot(c,x,y,10,'#11645c','#ffc956',3);marks.push([i,x,y]);continue}
   if(i>=dsN){dot(c,x,y,5.8,'#085d67','#fff2c9',1.45);marks.push([i,x,y]);continue}
   if(i>=18+D.S.length||i===10)continue
   {dot(c,x,y,i<18?16:11,k===2?'#218aab':i<18?'#a7432d':'#103944','#fff1bb',2.4)
@@ -2785,7 +2829,10 @@ function byHash(){
  const tier=/^#o(\d+)/.exec(location.hash);if(tier){floorOfWind(+tier[1]-1);return}
  const st=/^#s([1-6])$/.exec(location.hash);if(st){eveningStop(+st[1]-1);return}
  const a=/^#([mv])(\d+)/.exec(location.hash)
- if(a&&a[1]==='v')bird(+a[2]-1);else place(a?+a[2]-1:6,false)
+ if(/^#kapradi[nd]?$/.test(location.hash)){place(stops.length-1,false);return}
+ if(a&&a[1]==='v')bird(+a[2]-1)
+ else if(a){const n=+a[2];if(!dsOn&&n>dsN&&n<=dsN+DS.body.length)dsSet(true);place(n-1,false)}
+ else place(6,false)
 }
 navEvents();prepareWalkers();base();quality(performanceMode);mood(0);byHash();draw();inset();$('wait').hidden=true
 toast(mode==='orbit'?'Kliknutím vyberte místo · tažením otočte pohled':dsOn?'Dvojí svět · X porovnáte s rokem 848 · K molům zahájí procházku':'WASD chůze · M plán · N čas · X Dvojí svět · Z zvuk',6500)

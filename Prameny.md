@@ -94,3 +94,6 @@ Podle prologu bývá nejspodnější podlaží otevřené pro výměnu s vodním
 
 V modelu je 120 půdorysných celků včetně obou křídel paláce, taverny a katedrály. Tento údaj popisuje model. Většina obytných domů má zpracovaný vnějšek a otevřené přízemí pod hladinou. Obytné byty nejsou individuálně vymodelované.
 
+## Zlaté kapradí na Okrągu
+
+Krvavý příliv, s. 7 a 11. Z plánu a popisu vychází ostrov, otevřené průčelí, dřevěné stojany s bylinami uvnitř i venku a vůně vanilky. Umístění v nárožním domě u mostu i přítomnost obchodu v roce 848 jsou pracovní hypotézy. Vývěsní štít, mříže pro popínavé rostliny na boční zdi, medailon se zlatým listem, lucerny a zařízení interiéru jsou výtvarný návrh.

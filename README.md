@@ -6,6 +6,8 @@ Pracovní 3D rekonstrukce Erinu na konci roku 848 k. l. pro autory, vypravěče 
 
 ![Procházka po Mořském oblouku](docs/dilo/oblouk.jpg)
 
+[Zlaté kapradí na Okrągu](https://richtrad.github.io/asterion-erin-3d/prochazka.html#kapradi) · Od mostu poznáš obchod podle zlatého listu mezi truhlíky. Vstup vpravo od pultu vede až k policím s lektvary. Krámek je zatím jen ve webové procházce.
+
 ## Kam chceš sestoupit?
 
 [V nadhledu](https://richtrad.github.io/asterion-erin-3d/prochazka.html#v1) namiř myší na místo. Značka ukáže, kde začneš pěšky nebo v pramici. Klikni na ulici, most, molo či průplav. U vybraného domu hledáme nejbližší volný prostor. Na telefonu stačí klepnout. Klávesou **V** nebo tlačítkem **Nadhled** se po přesunu vrátíš do stejného záběru.
@@ -38,7 +40,7 @@ Do [Butrymského paláce](https://richtrad.github.io/asterion-erin-3d/prochazka.
 
 Začni na [Dragově plošině za soumraku](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m99d). Za schody projdi domem do sadu. Cesta ke Skleněné stráni vede napříč dvorem. Klávesou T se dají vybrat dílčí cesty. Z [terasy](https://richtrad.github.io/asterion-erin-3d/prochazka.html#m122d) se po schodech vrátíš do čajovny a hospody.
 
-Procházka obsahuje 145 zastávek, 29 tras a 91 pohledů. S Dvojím světem je to 166 zastávek, 32 tras a 99 pohledů. [Prameny a upřesnění](Prameny.md) rozlišují údaje z knih a výtvarné odhady.
+Procházka obsahuje 146 zastávek, 29 tras a 91 pohledů. S Dvojím světem je to 167 zastávek, 32 tras a 99 pohledů. [Prameny a upřesnění](Prameny.md) rozlišují údaje z knih a výtvarné odhady.
 
 ## Stažení
 
