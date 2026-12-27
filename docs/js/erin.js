@@ -73,11 +73,11 @@ gl_FragColor=vec4(c,1.);
 sky.frustumCulled=false;sky.renderOrder=-2;town.add(sky)
 const targetR=new WebGLRenderTarget(high?1536:lite?768:1024,high?956:lite?468:640,{minFilter:LinearFilter,magFilter:LinearFilter})
 const reflectCam=cam.clone(),refMat=new Matrix4()
-const ripple=new ShaderMaterial({side:DoubleSide,uniforms:{rain:rainValue,afterDusk:glowNight,packNight:packedNight,uvMat:{value:refMat},sunPosition:{value:sunAxis},rt:{value:targetR.texture},t:clock,mood:dark,farFog:{value:town.fog.color.clone()},mist:{value:.00046}},vertexShader:`
+const ripple=new ShaderMaterial({side:DoubleSide,uniforms:{kOn:{value:0},rain:rainValue,afterDusk:glowNight,packNight:packedNight,uvMat:{value:refMat},sunPosition:{value:sunAxis},rt:{value:targetR.texture},t:clock,mood:dark,farFog:{value:town.fog.color.clone()},mist:{value:.00046}},vertexShader:`
 varying vec4 vuv;varying vec3 wp;uniform mat4 uvMat;
 void main(){wp=position;vuv=uvMat*vec4(position,1.); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
 `,fragmentShader:`
-uniform sampler2D rt;uniform float t,mood,mist,afterDusk,packNight,rain;
+uniform float kOn;uniform sampler2D rt;uniform float t,mood,mist,afterDusk,packNight,rain;
  float ns(vec2 uv);
  float dropRipple(vec2 point,float off){
   vec2 g=floor(point);
@@ -89,7 +89,7 @@ uniform sampler2D rt;uniform float t,mood,mist,afterDusk,packNight,rain;
 float ns(vec2 uv){vec2 p=fract(uv*vec2(123.4,345.65));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float no(vec2 p){vec2 b=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ns(b),ns(b+vec2(1,0)),f.x),mix(ns(b+vec2(0,1)),ns(b+1.),f.x),f.y);}
 void main(){
-if(cameraPosition.y<-.01&&cameraPosition.z< -410.&&cameraPosition.z> -548.&&cameraPosition.x> -600.&&cameraPosition.x< -250.){
+if(kOn>1.5&&kOn<2.5&&wp.x>456.48&&wp.x<495.03){float u=wp.x-474.;float w=5.28-.076*abs(u)-.087*max(abs(u)-10.,0.)-.182*max(u-16.,0.);if(abs(wp.z+33.)<w)discard;} if(kOn>.5&&kOn<1.5&&abs(wp.x-405.)<12.97&&abs(wp.z+175.)<3.31-.092*max(0.,abs(wp.x-405.)-7.))discard; if(kOn>2.5){vec2 del=wp.xz-vec2(801.103592,99.181465);float u=dot(del,vec2(.189640831,.98185353));float v=dot(del,vec2(-.98185353,.189640831));u-=clamp(u-14.,0.,20.);if(abs(u)<45.51&&abs(v)<12.19-.046*max(0.,abs(u)-14.)-.245*max(0.,abs(u)-34.)-.22*max(0.,u-39.))discard;} if(cameraPosition.y<-.01&&cameraPosition.z< -410.&&cameraPosition.z> -548.&&cameraPosition.x> -600.&&cameraPosition.x< -250.){
    float q=sin(wp.x*2.+t*.73+sin(wp.z*1.64))*.6+sin(wp.z*2.9-t)*.4;
    gl_FragColor=vec4(mix(vec3(.23,.72,.74),vec3(.73,.97,.94),.41+q*.4)*(1.-afterDusk*.76),1.);return;
  }
@@ -595,7 +595,7 @@ function cull(camera,reflected){
    else if(/^Zářící znamení/.test(s.name))end=reflected?24:j?85:55
   }
   for(const o of s.objs){
-   
+
    if(evening&&o.night)continue
    if(s.name.startsWith('DS · Hejno')){
     const delta=1.03*Math.sin(clock.value*.69+o.sphere.center.z)-(o.swim||0)
@@ -617,7 +617,7 @@ function cull(camera,reflected){
    let limit=s.r1*near,far=s.r2*medium
    if(s.wind && !reflected){
     // Z nadhledu nad parkem musí být vidět i ustoupené ochozy mezi pilíři.
-    if(!distantWalk&&dr<480&&!s.statue){
+    if(!krak.on&&!distantWalk&&dr<480&&!s.statue){
      if(s.name.includes('Arkády')||s.name.includes('Sloup')||s.blade)far=Math.max(far,465)
      if(s.blade||s.pierced)limit=Math.max(limit,275)
     }
@@ -632,7 +632,7 @@ function cull(camera,reflected){
       if(t>0&&t<1&&eye.y+(min-eye.y)*t>8.66 && Math.hypot(vx+t*dx,vz+t*dz)+t*sp.radius<11.62)continue
      }
     }
-    if(compact){
+    if(compact||krak.on&&dr>110&&performanceMode<2){
      if(s.blade)limit=inMotion?-1:13
      else if(s.statue){limit=30;far=58}
      else if(!s.pierced){limit=Math.min(limit,inMotion?6.6:16);far=Math.min(far,81)}
@@ -757,7 +757,7 @@ const grade=new ShaderMaterial({depthWrite:false,depthTest:false,
  }`})
 postScene.add(new Mesh(new PlaneGeometry(2,2),grade))
 let frameStats=[0,0,0],postEnabled=performanceMode>0&&renderer.capabilities.isWebGL2
-function display(){
+function display(cabin){
  const hasAO=postEnabled&&cam.position.y<470
  if(hasAO){
   renderer.getDrawingBufferSize(viewSize)
@@ -767,7 +767,7 @@ function display(){
  }
  packedNight.value=night&&hasAO?1:0
  if(night&&!hasAO)town.fog.color.convertLinearToSRGB()
- renderer.render(mode==='laguna'?laguna.scene():town,cam)
+ renderer.render(cabin||(mode==='laguna'?laguna.scene():town),cam)
  frameStats=[renderer.info.render.triangles,renderer.info.render.calls,renderer.info.render.frame]
  if(hasAO){
   grade.uniforms.gentle.value=gentle?1:0
@@ -782,20 +782,24 @@ function display(){
 
 const lastPos=V(0,0,0),lastAxis=V(0,0,0);let lastMood=null;
 function draw(){
+ ripple.uniforms.kOn.value=krak.on?krak.selected+1:0
+ if(belowDeck()){need=false;return}
+ cam.far=14200
+
  market.update(cam.position,detailed,dsOn,evening,mode)
  banka.update(dsOn&&detailed)
  updateAction()
  nightTime.value=slowMotion?0:clock.value
  sway(nightTime.value);walkers(nightTime.value);littleLights(nightTime.value)
  const view=cam.getWorldDirection(V(0,0,0)),height=cam.position.y
- cam.fov=inspected?inspected.fov:mode==='laguna'?66:mode==='walk'?61:riding?60:50;cam.near=height>750?4:height>110?1.4:height>26?.36:.105;cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ cam.fov=krak.on?krak.fov:inspected?inspected.fov:mode==='laguna'?66:mode==='walk'?61:riding?60:50;cam.near=krak.on?.043:height>750?4:height>110?1.4:height>26?.36:.105;cam.updateProjectionMatrix();cam.updateMatrixWorld()
  town.fog.density=night?(rainy?.0039:.00174)/(1.+Math.max(0,height-42)/188):(evening?.00054:.000455)*Math.max(.297,1-height/2480)
  if(dsOn&&height<-.01&&dsIn(cam.position.x,cam.position.z))town.fog.density=mode==='apart'?.042:.052
  ripple.uniforms.mist.value=town.fog.density
  ripple.uniforms.farFog.value.copy(town.fog.color)
  shadow()
  packedNight.value=night?1:0
- if(reflect&&water&&height>=0&&!(mode==='walk' && Math.hypot(cam.position.x-851.2,cam.position.z+107.2)<32)&&mode!=='cellar'&&mode!=='lower'&&(!lastRef||lastRef<0||performance.now()-lastRef>(performanceMode===0?680:mode==='walk'?250:52)||cam.position.distanceTo(lastPos)>(performanceMode===0?12:6)||lastAxis.dot(view)<(performanceMode===0?.954:.985)||lastMood!==period)){
+ if(reflect&&water&&height>=0&&!(mode==='walk' && Math.hypot(cam.position.x-851.2,cam.position.z+107.2)<32)&&mode!=='cellar'&&mode!=='lower'&&(!lastRef||lastRef<0||performance.now()-lastRef>(performanceMode===0?680:mode==='walk'?250:krak.on?160:52)||cam.position.distanceTo(lastPos)>(performanceMode===0?12:6)||lastAxis.dot(view)<(performanceMode===0?.954:.985)||lastMood!==period)){
   lastAxis.copy(view);lastPos.copy(cam.position);lastMood=period;lastRef=performance.now()
   const pt=cam.position.clone().addScaledVector(view,110)
   reflectCam.position.copy(cam.position);reflectCam.position.y=-cam.position.y;pt.y=-pt.y
@@ -1913,6 +1917,7 @@ function pelTick(dt){
 const shareBase='https://richtrad.github.io/asterion-erin-3d/prochazka.html'
 const shareModes=['walk','boat','fly','orbit','lookout','study','top','attic','roofs','winds','council','ambit','lower','caj','stran','rod1','rod2','sil1','sil2','sil3','sil4','predsin','hlubina','apart','bd1','bd2','bd3','bd4','bd5','laguna']
 function addressHere(){
+ if(preview>=0)return shareBase+'#lod'+(preview+1)
  if(mode==='chodba')return shareBase+'#pirko'
  if(mode==='cellar')return shareBase+'#m87'
  const n=shareModes.indexOf(mode)
@@ -2545,6 +2550,7 @@ function fernWalk(x,z){
  if(v> -5.8&&u>.61&&u<1.78)return false
 }
 function valid(x,z,m=mode){
+ if(m==='boat'&&fleetReady&&fleetBlocks(x,z))return false
  if(m==='laguna')return laguna.valid(x,z)
  if(detailed&&m==='boat'&&market.blocksBoat(x,z))return false
  if(detailed&&m==='walk'){const ok=market.walk(x,z,dsOn);if(ok!=null)return ok}
@@ -2580,6 +2586,7 @@ function reset(){keys.clear();thumb=drag=null;turnX=turnY=0}
 function look(){cam.rotation.set(tilt,yaw,0,'YXZ');touch()}
 function name(n,txt,g){$('title').textContent=n;meta.textContent=txt;$('label').textContent=g}
 function activate(m){
+ portReset()
  navState(m);atlas.state(m)
  pelSet(m)
  endTour()
@@ -2649,6 +2656,7 @@ function entrance(){
  }
  if(dsDoor())return;if(pelZvon())return;place(mode==='lower'?18:10)}
 function advance(dt){
+ if(krak.on){krak.tick(dt);return}
  if(inspected&&(turnX||turnY||['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown'].some(k=>keys.has(k))))clearWare(true)
  if(pelTick(dt))return
  if(walking){takeStep(dt);return}
@@ -2982,7 +2990,7 @@ for(const [id,f] of Object.entries(actions))$(id).onclick=f
 const shortcuts={KeyI:'nightTrips',KeyC:'rain',KeyM:'mapBtn',KeyN:'nightBtn',KeyB:'boat',KeyP:'walk',KeyV:'orbit',KeyH:'hide',KeyE:'enter',KeyF:'fly',KeyQ:'hq',Slash:'help',F1:'help',ArrowLeft:'prev',ArrowRight:'next'}
 const modal=()=>banka.dialog.open||$('guide').open||$('map').open||$('dusk').open
 addEventListener('keydown',e=>{
- if(e.altKey||e.metaKey||e.target.tagName==='INPUT')return
+ if(e.altKey||e.metaKey||e.target.tagName==='INPUT'||e.target===portMenu||krak.on)return
  if(banka.dialog.open)return
  if(inspected&&e.code==='Escape'){clearWare(true);touch();return}
  if(modal()){if(e.code==='KeyI'&&$('dusk').open)$('dusk').close();if(e.code==='KeyM'&&$('map').open)$('map').close();return}
@@ -3031,6 +3039,7 @@ canvas.addEventListener('pointermove',e=>{
 function done(e){if(thumb?.id===e.pointerId){thumb=null;turnX=turnY=0}if(drag?.id===e.pointerId)drag=null}
 canvas.addEventListener('pointerup',done);canvas.addEventListener('pointercancel',done);canvas.addEventListener('lostpointercapture',done)
 function render(now){
+ sampleGpu(now)
  requestAnimationFrame(render)
  const dt=Math.min(.16,(now-last)/1000);last=now
  if(modal()||document.hidden)return
@@ -3042,7 +3051,93 @@ function render(now){
   if(now-lastMap>72){inset();lastMap=now}
  }
 }
+// Geometrii vytváří samostatné vlákno. Během načítání lze dál chodit po městě.
+let krak={on:false},fleetReady=false,preview=-1,boarding=false,requestId=0
+let belowDeck=()=>false,sampleGpu=()=>{},fleetLoad
+const portMenu=$('flotila')
+function portReset(){
+ if(boarding||krak.on)return
+ requestId++;preview=-1;if(fleetReady)$('board').hidden=true;portMenu.value=''
+}
+function startFleet(){
+ if(fleetLoad)return fleetLoad
+ fleetLoad=new Promise((resolve,reject)=>{
+  const task=new Worker('js/dzunky-model.js?v=85bc8935db8d80')
+  const result=[]
+  const cancel=err=>{task.terminate();reject(err)}
+  task.onerror=e=>cancel(new Error(e.message||'Sestavení lodí selhalo'))
+  task.onmessageerror=()=>cancel(new Error('Data lodí nelze načíst'))
+  task.onmessage=({data})=>{
+   result[data.id]=data
+   if(result.filter(Boolean).length===3){task.terminate();resolve(result)}
+  }
+  task.postMessage(erinShips.map(([,length,width])=>[length,width]))
+ }).then(data=>{
+  const fleet=installErinShips(data,{cam,canvas,town,gpu,display,getStats:()=>frameStats,valid,
+   enter:()=>{
+    boarding=true
+    try{activate('fly');reset();if(document.pointerLockElement)document.exitPointerLock()}
+    finally{boarding=false}
+   },
+   exit:portView,refresh:touch})
+  krak=fleet.krak;belowDeck=fleet.belowDeck;sampleGpu=fleet.sampleGpu
+  fleetReady=true;window.krak=krak;window.shipModels=fleet.ships;window.sarindarView=portView
+  jump()
+ }).catch(err=>{fleetLoad=null;console.error(err);throw err})
+ return fleetLoad
+}
+function portView(i,room=null){
+ if(krak.on)krak.leave(false)
+ if(i===-1){bird(0);return}
+ if(!Number.isInteger(i)||!erinShips[i])return
+ if(!fleetReady){
+  const token=++requestId
+  toast('Připravuji sarindarské džunky…',15000)
+  startFleet().then(()=>{if(token===requestId)portView(i,room)}).catch(()=>{
+   if(token===requestId){portMenu.value='';toast('Lodě se nepodařilo načíst. Zkuste to znovu.',6000)}
+  })
+  return
+ }
+ const [t,l,b,x,z,r,[u,v,w],h,txt]=erinShips[i]
+ if(inspected)clearWare(true)
+ activate('orbit');orbitId=-1;control.maxPolarAngle=Math.PI*.49995
+ control.target.set(i===2?803:x,h,i===2?109:z);cam.position.set(x+u,v,z+w)
+ if(cam.aspect<1.38)cam.position.sub(control.target).multiplyScalar(1.38/cam.aspect).add(control.target)
+ control.update();jump();name(t,txt,'Sarindarské džunky · '+l+' × '+b+' m')
+ preview=i;portMenu.value='';krak.choose(i)
+ const requested=Number.isInteger(room)&&krak.rooms[room]
+ try{history.replaceState(null,'','#lod'+(i+1)+(requested?'-'+room:''))}catch(e){}
+ if(requested)krak.go(room)
+}
+portMenu.onchange=()=>{
+ const val=portMenu.value;portMenu.value='';portMenu.blur()
+ if(val!=='')portView(Number(val))
+}
+function followShip(){
+ const m=/^#lod([123])(?:-(\d{1,2}))?$/.exec(location.hash)
+ if(!m)return false
+ if(!fleetReady)place(0,false)
+ portView(+m[1]-1,m[2]===undefined?null:+m[2])
+ return true
+}
+
+function fleetBlocks(x,z){return erinShips.some(([,l,b,u,w,r])=>{
+ const a=Math.abs((x-u)*Math.cos(r)-(z-w)*Math.sin(r)-(l===120?10:0)),c=Math.abs((x-u)*Math.sin(r)+(z-w)*Math.cos(r))
+ return a<l/2+1&&c<b/2+1
+})}
+
+function portPosition(){
+ const bottom=Math.ceil(document.querySelector('header').getBoundingClientRect().bottom)+8
+ document.documentElement.style.setProperty('--port-top',bottom+'px')
+}
+new ResizeObserver(portPosition).observe(document.querySelector('header'))
+portPosition()
+
 function byHash(){
+ if(followShip())return
+ if(krak.on)krak.leave(false)
+ portReset()
+
  if(location.hash==='#lektvary'){if(!detailed)shopPref(true);dsSet(true);place(stops.findIndex(s=>s[0]==='Prasklá baňka'),false);requestAnimationFrame(()=>banka.open(show));return}
  if(/^#dvojisvet[nd]?$/.test(location.hash)){dsSet(true);if(location.hash.endsWith('n'))mood(2);if(location.hash.endsWith('d'))mood(1);bird(dsV);return}
  if(/^#p[12]_/.test(location.hash)){
@@ -3065,8 +3160,13 @@ function byHash(){
 }
 banka.pick(canvas,()=>!modal()&&banka.near(cam.position,mode,dsOn&&detailed),show)
 navEvents();prepareWalkers();base();quality(performanceMode);mood(0);shopPref(detailed);byHash();draw();inset();$('wait').hidden=true
-toast(mode==='orbit'?'Kliknutím vyberte místo · tažením otočte pohled':dsOn?'Dvojí svět · X porovnáte s rokem 848 · K molům zahájí procházku':'WASD chůze · M plán · N čas · X Dvojí svět · Z zvuk',6500)
+if(!/^#lod[123]/.test(location.hash))toast(mode==='orbit'?'Kliknutím vyberte místo · tažením otočte pohled':dsOn?'Dvojí svět · X porovnáte s rokem 848 · K molům zahájí procházku':'WASD chůze · M plán · N čas · X Dvojí svět · Z zvuk',6500)
 addEventListener('hashchange',byHash)
+if(!fleetLoad){
+ const prepare=()=>startFleet().catch(()=>{})
+ if(window.requestIdleCallback)requestIdleCallback(prepare,{timeout:3500})
+ else setTimeout(prepare,1400)
+}
 window.erin={stream:()=>streaming?city.stats():null,roofCount:added.roofCount,ds:()=>dsOn,addressHere,place,bird,valid,advance,quality,stops,mode:()=>mode,view:()=>[...cam.position.toArray(),yaw,tilt,index,mode,performanceMode],stats:()=>[...frameStats,frame,gpu],draw:()=>{jump();draw()},test:()=>stops.map(s=>valid(s[2],-s[3],levelMode(s[8])))}
 Object.assign(window.erin,{sound:()=>score?.stats(),nightState:()=>[period,gentle,postEnabled,sources,rainy,lanterns.length],mood,checkTrails,trail:()=>[route?.[0],along,walking],point,relocate})
 requestAnimationFrame(render)
