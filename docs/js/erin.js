@@ -3062,7 +3062,7 @@ function portReset(){
 function startFleet(){
  if(fleetLoad)return fleetLoad
  fleetLoad=new Promise((resolve,reject)=>{
-  const task=new Worker('js/dzunky-model.js?v=85bc8935db8d80')
+  const task=new Worker('js/dzunky-model.js?v=dc70cf131e6289')
   const result=[]
   const cancel=err=>{task.terminate();reject(err)}
   task.onerror=e=>cancel(new Error(e.message||'Sestavení lodí selhalo'))

@@ -334,13 +334,173 @@ function makeKraken({P,C,cube,rod,q,tri}){
   table(x,z,l,1.14)
   for(const s of sides)for(let i=0;i<Math.floor(l/.84);i++){
    const a=x-l/2+.49+i*.862
-   chair(a,z+s*.977,s===1?2:0);bowl(a,.79,z+s*.34);mug(a+.19,.79,z+s*.27)
+   // Dvě židle po důvěrném rozhovoru. Po původní poloze zbyly rýhy.
+   const shift=s<0&&i===2?.158:s<0&&i===3?-.158:0
+   chair(a+shift,z+s*.977,s===1?2:0)
+   if(shift)for(const t of sides)box(a+shift/2+t*.2,.007,z-1.177,.21,.01,.024,oak)
+   if(s>0&&i===0){
+    // Ysewen má stále volné místo. Zachovat výběr následujících barev.
+    rnd()
+    box(a,.794,z+.32,.37,.006,.334,0xd18d56)
+    continue
+   }
+   bowl(a,.79,z+s*.34);mug(a+.19,.79,z+s*.27)
+   if(shift>0)cap(a+.19,.861,z+s*.27,.062,plum)
   }
   for(let i=0;i<l-1;i+=1.17){jar(x-l/2+.55+i,.79,z,choose(books));bowl(x-l/2+.92+i,.79,z,.178)}
  }
  feast(-11.15,-2.82,5.63);table(-6.48,2.84,3.54,1.08);chart(-6.83,.79,2.83);chair(-6.66,1.95);jar(-5.3,.79,2.55);lamp(-6.03,1.032,2.93,false);rug(-6.26,2.87,4.4,2.72,blue)
  for(let x of [-12.72,-9.96,-6.47])lamp(x,2.16,-2.78)
  barrel(-16.12,2.7);barrel(-15.27,2.83);chest(-15.85,-2.4)
+ // JASAN V2 · pouze pár 16, značka sedlářské opravy
+ function grRepair(x,y,z,r){
+  for(const s of [-1,1])for(const d of [-1,1]){
+   const a=x+s*r*1.52
+   line([a-r,y,z-d*r],[a+r,y,z+d*r],r*.23,0xff8844,7)
+   line([a-r,y+r*.17,z-d*r],[a+r,y+r*.17,z+d*r],r*.065,0xffce81,4)
+  }
+ }
+ function grGlove(x,y,z,side){
+  count('Grum · rukavice')
+  const leather=0x5c291e,edge=0x9e5032
+  box(x,y+.015,z,.146,.03,.146,leather)
+  box(x,y+.017,z-.096,.161,.034,.064,edge)
+  box(x,y+.035,z-.117,.164,.008,.015,leather)
+  box(x,y+.034,z-.068,.153,.008,.012,oak)
+  box(x,y+.031,z,.126,.008,.086,0x401e1b)
+  for(let i=0;i<4;i++){
+   const k=x+side*(i-1.5)*.035,h=z+[.135,.162,.172,.158][i]
+   line([k,y+.014,z+.059],[k,y+.014,h],.017,leather,8)
+   line([k,y+.014,h-.019],[k,y+.014,h],.0175,edge,8)
+   line([k,y+.031,z+.064],[k,y+.031,h-.023],.0018,0xbd7540)
+   line([k-.011,y+.031,z+.055],[k+.011,y+.031,z+.055],.003,edge)
+  }
+  line([x+.057*side,y+.015,z-.03],[x+.106*side,y+.018,z+.05],.021,leather,8)
+  line([x+.103*side,y+.018,z+.044],[x+.104*side,y+.023,z+.077],.02,edge,8)
+  for(let i=-3;i<=3;i++)box(x+i*.02,y+.035,z-.092,.011,.003,.003,ash)
+  grRepair(x,y+.041,z,.022)
+ }
+ function grMaura(x){
+  orient(x,3.897,0,()=>{
+   grGlove(.015,.462,.035,-1)
+   // Lokální záhyb kolem prstů. Vnější obruba a závěsy zůstávají volné.
+   function quilt(i,j){
+    const u=i/12,v=j/8,a=.256*v,t=.078+.059*Math.cos(v*3.1)+.573*u
+    return [a,.537+.378*t*t+.132*v*v+.013*Math.cos(v*13+u*3)+.014*Math.sin(10*u+v*2),t]
+   }
+   for(let i=0;i<12;i++)for(let j=-8;j<8;j++){
+    const c=[0x702640,0xe6884c,0x93334b,0x318383,0xf5c376,0x256264][i]||0x206065
+    face(quilt(i,j),quilt(i+1,j),quilt(i+1,j+1),quilt(i,j+1),c)
+    if(i===0){
+     const down=p=>[p[0],p[1]-.039,p[2]]
+     face(quilt(0,j),quilt(0,j+1),down(quilt(0,j+1)),down(quilt(0,j)),plum)
+     line(quilt(0,j),quilt(0,j+1),.006,ash)
+    }
+    if(i===2&&j%2===0)line(quilt(i,j),quilt(i+1,j+1),.005,bone)
+    if(j===-8||j===7){
+     let k=j===7?8:-8
+     line(quilt(i,k),quilt(i+1,k),.009,0xb3673a)
+    }
+   }
+   count('Maura · přikrývka')
+  })
+ }
+
+ // JASAN 16 + 17 | společné lůžko, Olcho 07 a Maura 24
+ function brothers(x){
+  orient(x,3.897,1,()=>{
+   block(0,0,2.133,.98)
+   for(const s of sides){
+    box(s*1.065,1.355,0,.079,2.71,.083,walnut)
+    for(let i=0;i<5;i++)round(s*1.065,1.49+i*.035,0,.076,.029,rope,9)
+   }
+   function cloth(i,j){
+    let u=i/8,v=j/6
+    return [.89*u,.739+.535*u*u+(.14*(2*v*v-0.64)**2-.03*v)*(1-.83*u*u),v*.487*(1-.38*u**6)]
+   }
+   for(let i=-8;i<8;i++){
+    for(let j=-6;j<6;j++){
+     let k=Math.min(j+6,5-j)
+     face(cloth(i,j),cloth(i+1,j),cloth(i+1,j+1),cloth(i,j+1),[0xa93f2c,0xebb969,0x18505a,0x287a7a,0x216970,0x205d61][k])
+    }
+    for(const s of sides)line(cloth(i,s*6),cloth(i+1,s*6),.022,rope)
+    line(cloth(i,0),cloth(i+1,0),.012,0x42a49a)
+   }
+   for(const s of sides){
+    for(let j=-6;j<=6;j+=2)line(cloth(8*s,j),[1.065*s,1.55,0],.014,rope)
+    line(cloth(8*s,-6),cloth(8*s,6),.031,oak)
+    line([.491,.991,s*.22-.138],[.491,.991,s*.22+.138],.094,s>0?clay:ash,10)
+    for(let i of [-1,1])arc(.491,.991,s*.22+i*.099,.096,.011,s>0?ash:plum,12,true)
+   }
+   // Dvě prošitá kožená poutka přes mosazný hák
+   line([-1.065,1.93,0],[-1.065,1.93,-.295],.023,brass)
+   for(let k=0;k<2;k++){
+    let z=-.126-k*.123
+    for(let t=0;t<14;t++){
+     const loop=i=>[-1.065+.066*cosT(i),1.82+.138*Math.sin(i*Math.PI/7),z]
+     function cosT(i){return Math.cos(i*Math.PI/7)}
+     line(loop(t),loop(t+1),.024,k?0x883b22:oak)
+     if(t%2===0)line(loop(t).map((a,i)=>i===2?a-.024:a),loop(t+.51).map((a,i)=>i===2?a-.024:a),.004,bone,4)
+    }
+   }
+   for(let j=0;j<11;j++){
+    const bead=i=>[-1.04+.026*i,1.478-.157*Math.sin(i*Math.PI/10),-.062-.019*i]
+    if(j)line(bead(j-1),bead(j),.007,rope)
+    const [a,b,c]=bead(j)
+    lathe(a,b,c,[[-.024,.008],[0,.025,[0x39cdbd,brass,0xdc513e,bone][j%4]],[.024,.009,j%2?gold:teal]],7)
+   }
+   count('závěsná lůžka');count('Grum a Rum')
+  })
+  orient(x,2.39,0,()=>{
+   const X=.082,Z=.054
+   lathe(X,.57,Z,[[0,.121],[.037,.169,iron],[.132,.194,0x344154],[.213,.174,iron],[.229,.19,bronze],[.243,.189,gold],[.243,.162,iron],[.191,.153,tar]],18)
+   cap(X,.765,Z,.152,0xa03c19,18)
+   for(let i=0;i<7;i++)round(X+.095*Math.sin(i*1.89),.764,Z+.093*Math.cos(i*1.89),.019,.009,i%2?pine:clay,6)
+   for(const s of sides){
+    if(s===1){
+     line([X+.052,.762,Z],[X+.195,1.042,Z+.064],.014,ash,8)
+     line([X+.187,1.026,Z+.06],[X+.21,1.071,Z+.072],.019,brass,8)
+    }else{
+     line([X-.015,.822,Z-.04],[X-.241,.849,Z-.211],.013,pine,8)
+     line([X-.213,.847,Z-.19],[X-.25,.851,Z-.218],.016,brass,8)
+     function spoon(i,k){
+      const a=i*Math.PI/6
+      return [X+.04+k*.068*Math.cos(a),.795+.036*k*k,Z-.027+k*.049*Math.sin(a)]
+     }
+     for(let i=0;i<12;i++){
+      tri(xyz(spoon(i,0)),xyz(spoon(i+1,.5)),xyz(spoon(i,.5)),pine);face(spoon(i,.5),spoon(i+1,.5),spoon(i+1,1),spoon(i,1),ash)
+      line(spoon(i,1),spoon(i+1,1),.005,ash,4)
+     }
+    }
+    for(let i=0;i<12;i++){
+     const a=j=>[X+.181*s,.727+.049*Math.cos(j*Math.PI/6),Z+.049*Math.sin(j*Math.PI/6)]
+     line(a(i),a(i+1),.009,brass,5)
+    }
+    count('lžíce bratrů')
+   }
+   count('kotlík bratrů')
+   box(0,.596,-.182,.693,.027,.072,brass)
+   for(let i=-8;i<=8;i++)box(i*.04,.612,-.183,.006,.005,i%4?.029:.06,tar)
+   grGlove(-.233,.583,.016,1)
+   // Řemen G, stejná dvojitá oprava
+   box(-.389,.583,.028,.083,.023,.328,0x55271c)
+   for(let s of sides)box(-.389+s*.036,.596,.028,.004,.004,.322,0xbd7044)
+   grRepair(-.389,.602,.038,.012)
+   for(const s of sides){
+    box(-.389+s*.039,.605,.155,.009,.012,.065,gold)
+    box(-.389,.605,.155+s*.031,.083,.012,.009,gold)
+   }
+   const G=[[-.023,.022],[.012,.022],[.023,.011],[.023,-.014],[.014,-.023],[-.021,-.023],[-.021,0],[.001,0]]
+   for(let i=1;i<G.length;i++)line(...G.slice(i-1,i+1).map(([a,b])=>[-.389+a,.601,-.052+b]),.0045,brass,6)
+   // Rum: tyrkysové ovázání námořnického trnu a svinuté lanko
+   arc(.337,.593,.069,.081,.013,rope,16)
+   arc(.337,.616,.069,.072,.012,ash,16)
+   line([.349,.638,-.096],[.349,.638,.134],.016,steel,8)
+   line([.349,.64,.06],[.349,.64,.171],.023,teal,8)
+   for(let j=0;j<4;j++)line([.349,.64,.072+j*.024],[.349,.64,.079+j*.024],.0245,bone,8)
+  })
+ }
+
  mark('Ubikace posádky')
  function hammock(x,z,d,idx){
   orient(x,z,d,()=>{
@@ -365,8 +525,22 @@ function makeKraken({P,C,cube,rod,q,tri}){
  for(let s of sides){
   for(let j=0;j<10;j++){
    let x=-1.82+j*1.12
+   if(j===9&&s===1){
+    chest(x,s*2.39,.915,.56)
+    brothers(x)
+    for(let r=0;r<18;r++)rnd() // původní 4 volby a 14 souřadnic mincí
+    continue
+   }
    hammock(x,s*3.897,1,j)
+   if(s===1&&j===6)grMaura(x)
+   if(s===1)x+=j===6?-.13:j===7?.13:0
    chest(x,s*2.39,.915,.56)
+   if(personalChest(x,s,j)){
+    // Zachovat proud generátoru pro původní výzdobu dalších palub.
+    const rolls=[14,1,0][j%3]
+    for(let n=0;n<rolls;n++)rnd()
+    continue
+   }
    if(j%3===0)cards(x,.585,s*2.39)
    if(j%3===1){mug(x,.585,s*2.39);bowl(x+.242,.585,s*2.37)}
    if(j%3===2)jar(x,.585,s*2.38,green)
@@ -580,7 +754,8 @@ function makeKraken({P,C,cube,rod,q,tri}){
  writing(-5.91,.79,2.664)
  for(let s of sides){
   for(let j of [1,4,7]){
-   const u=-1.82+j*1.12,v=2.39*s
+   if(hasKeepsake(s,j))continue
+   const u=-1.82+j*1.12+(j===7&&s===1?.13:0),v=2.39*s
    line([u-.357,.596,v-.091],[u-.293,.596,v+.129],.016,steel,4)
    round(u-.213,.587,v-.09,.038,.068,ash,6)
   }
@@ -598,6 +773,561 @@ function makeKraken({P,C,cube,rod,q,tri}){
  }
  floor(0)
  orient(4.898,2.295,1,()=>bed(0,0,plum))
+  // KRAKEN-32 • Čárův lodní řez. Lokální souřadnice, délky v metrech.
+ {
+  const prior=seed
+  try {
+   floor(1)
+   // Čelní strana plné přepážky v ubikaci. Čtenář hledí k zádi.
+   mark('Ubikace · Čárův plán')
+   orient(-2.51,0,3,()=>{
+    const ink=0x143440,sea=0x24656a,ivory=0xffdf9a
+    const strip=(u,v,a,b,c,r=.005,d=.144)=>line([u,v,d],[a,b,d],r,c,5)
+    box(0,1.66,.107,1.58,.88,.024,walnut)
+    box(0,1.66,.122,1.51,.806,.012,brass)
+    box(0,1.66,.131,1.478,.778,.01,ink)
+    for(const s of sides)for(const t of sides)
+     line([s*.754,1.66+t*.408,.119],[s*.754,1.66+t*.408,.136],.016,bronze,8)
+    // Podélný řez se zvýrazněnou výškou. Přepážky bez dveří musí být čitelné.
+    const X=x=>x*.029,Yd=i=>1.426+i*.152
+    for(let i=0;i<4;i++){
+     const [a,b]=ranges[i]
+     strip(X(a),Yd(i),X(b),Yd(i),i===1?ivory:ash,.009)
+     if(i<2)for(const x of (i?[-2.51]:[-12,-8,-4,1.45,5.46,9.3]))
+      strip(X(x),Yd(i),X(x),Yd(i+1),sea,.008)
+    }
+    for(const s of [0,1])for(let i=0;i<2;i++)
+     strip(X(ranges[i][s]),Yd(i),X(ranges[i+1][s]),Yd(i+1),brass,.009)
+    for(const x of masts){
+     const y=Yd(x<-2.5?3:2)
+     strip(X(x),y,X(x),1.994,ash,.006)
+     for(let k=0;k<3;k++)strip(X(x)-.042,1.967-k*.024,X(x)+.046+k*.01,1.967-k*.024,red,.009)
+    }
+    // Sedm dolních žebříků má okrové příčky, dva horní tyrkysové.
+    for(const {i,x} of hatches){
+     const u=X(x),v=Yd(i),c=i===1?brass:glow
+     for(const s of sides)strip(u+s*.017,v,u+s*.017,v-.152,c,.003,.151)
+     for(let k=1;k<=4;k++)strip(u-.017,v-.03*k,u+.017,v-.03*k,c,.003,.151)
+    }
+    // Červená kapka „zde“ a dělená šipka k přídi. Značka je autorský návrh.
+    const u=X(-2.51)
+    for(const s of sides){
+     strip(u,1.588,u+s*.028,1.656,red,.01,.16)
+     strip(.676,1.82,.614,1.82+s*.038,ivory,.009,.155)
+    }
+    strip(u-.028,1.656,u+.028,1.656,red,.01,.16)
+    strip(.546,1.82,.676,1.82,ivory,.008,.155)
+    for(let j=-20;j<=20;j++)box(X(j),1.333,.141,.007,j%5?.016:.038,.006,brass)
+   })
+   // Vsazené šipky na obou bronzových lištách, mimo průlez i žebřík.
+   for(const {i,x,z,w} of hatches){
+    if(i===2 && level!==2)mark('Hlavní paluba · lišty průlezů')
+    floor(i)
+    for(const s of sides){
+     const v=z+s*w/2,c=i===1?brass:glow
+     box(x,.106,v,.43,.004,.094,tar)
+     box(x-.021,.109,v,.277,.003,.016,c)
+     for(const t of sides)line([x+.096,.111,v+t*.033],[x+.174,.111,v],.007,c,4)
+     if(i===2)box(x-.181,.109,v,.012,.003,.063,c)
+    }
+   }
+  } finally {floor(0);seed=prior}
+ }
+
+ // KRAKEN-32 · Sever / FOUR · pouze střední stojky v ubikaci.
+ {
+  const savedSeed=seed
+  floor(1)
+  mark('Ubikace · noční hlídky')
+  // Všechny součásti jsou uvnitř půdorysu dvou řad hamak.
+  function watchPost(x,veteran){
+   orient(x,1.078,0,()=>{
+    const z=-.182
+    // Konzola s mosaznými nýty a zavěšený hák.
+    box(-.112,1.91,-.085,.53,.075,.094,walnut)
+    line([0,1.68,-.076],[-.26,1.89,-.076],.027,oak)
+    for(const u of [-.32,-.02,.105])box(u,1.91,-.14,.026,.026,.022,gold)
+    line([-.259,1.92,-.09],[-.259,1.92,z],.021,iron)
+    line([-.259,1.92,z],[-.259,1.813,z],.017,iron)
+    arc(-.259,1.794,z,.044,.009,bronze,10,true)
+    // Bažantova lucerna má světlou opravu, Dariova je studená.
+    const u=-.259,y=1.51
+    for(const s of sides)line([u+s*.088,y+.134,z],[u+s*.063,1.769,z],.009,iron)
+    line([u-.073,1.769,z],[u+.073,1.769,z],.017,veteran?ash:iron,7)
+    lathe(u,y,z,[[-.168,.069],[-.132,.115,bronze],[-.112,.105,brass],[.091,.105,veteran?0xffbe55:0x344557],[.113,.121,bronze],[.17,.048,iron],[.19,.04,bronze]],8)
+    for(let i=0;i<6;i++){
+     const a=i*Math.PI/3
+     box(u+.103*Math.cos(a),y,z+.103*Math.sin(a),.012,.253,.012,iron)
+    }
+    if(veteran){
+     // Hůl s ošoupanou rukojetí, vázáním a železnou botkou.
+     line([.17,.015,z],[.07,1.32,z],.027,oak,7)
+     line([.17,.01,z],[.162,.122,z],.031,iron,7)
+     for(let j=0;j<7;j++)round(.084-j*.0014,1.108+j*.018,z,.033,.014,j===3?plum:rope,7)
+     const hook=[[.07,1.31,z],[.095,1.374,z],[.15,1.395,z],[.203,1.364,z],[.215,1.314,z]]
+     for(let j=1;j<hook.length;j++)line(hook[j-1],hook[j],.029,ash,7)
+     for(const h of [.31,.96])line([0,h,0],[.17-h*.076,h,z],.017,bronze)
+    }else{
+     // Úzká směnová tabulka bez jmen. Jediný posuvný červený kolík.
+     for(const h of [1.12,1.56])box(.026,h,-.064,.084,.035,.086,iron)
+     box(.136,1.344,-.119,.333,.569,.054,walnut)
+     box(.136,1.344,-.153,.291,.518,.018,ash)
+     for(let i=0;i<6;i++){
+      const h=1.523-i*.071
+      box(.133,h,-.168,.258,.009,.009,oak)
+      for(let j=0;j<3;j++)if((i+j)%3!==1)box(.061+j*.055,h+.029,-.174,.024,.031,.009,blue)
+     }
+     line([.234,1.338,-.16],[.234,1.338,-.218],.024,red,8)
+     for(const h of [1.084,1.604])box(.136,h,-.163,.321,.019,.019,bronze)
+    }
+   })
+  }
+  watchPost(-1.24+1.5*2.153,true)
+  watchPost(-1.24+2.5*2.153,false)
+  floor(0)
+  seed=savedSeed
+ }
+
+ {
+ const prev=level;floor(1);mark('Důstojnický sál · Valovo pouzdro')
+ orient(-7.74,2.82,0,()=>{
+  const hide=0xa94a27, seam=0xe6a45e,velvet=0x247685
+  box(0,.801,0,.43,.022,.294,walnut)
+  box(0,.816,0,.414,.01,.28,velvet)
+  for(const s of [-1,1]){
+   box(.211*s,.818,0,.011,.045,.30,walnut)
+   box(0,.818,.144*s,.42,.045,.012,oak)
+   box(.211*s,.842,0,.012,.003,.299,gold)
+   box(0,.842,.144*s,.42,.003,.012,gold)
+   box(.202*s,.819,-.15,.032,.048,.005,bronze)
+   box(.14*s,.845,.15,.046,.026,.022,brass)
+  }
+  box(0,.944,.15,.43,.195,.015,walnut)
+  box(0,.945,.141,.405,.168,.005,velvet)
+  for(const s of [-1,1]){
+   box(0,.945+s*.078,.137,.39,.003,.004,gold)
+   box(.194*s,.945,.137,.003,.16,.004,gold)
+   line([s*.207,.84,.013],[s*.207,.96,.135],.0035,rope)
+   for(let j=0;j<2;j++)line([s*.046,.945,.136],[0,.945+.033*(1-2*j),.136],.003,gold)
+  }
+  line([0,.932,.135],[0,.958,.135],.005,brass)
+  box(0,.817,-.153,.038,.043,.012,gold);box(0,.82,-.16,.008,.013,.003,tar)
+  const sections=[[-.152,.069,.013],[-.086,.045,.012],[-.055,.046,.013],[-.023,.059,.019],[.026,.053,.015],[.04,.05,.011]]
+  function ring([x,w,h],j){let a=j*Math.PI/8;return [x,.823+h*(1+Math.sin(a)),.009+w*Math.cos(a)]}
+  sections.slice(1).forEach((b,i)=>{for(let j=0;j<16;j++)face(ring(sections[i],j),ring(b,j),ring(b,j+1),ring(sections[i],j+1),i===0?0x622627:hide)})
+  for(let j=0;j<16;j++)line(ring(sections[0],j),ring(sections[0],j+1),.0025,seam)
+  for(let i=0;i<4;i++){
+   let z=.009+(i-1.5)*.026,end=[.123,.133,.119,.099][i]
+   let a=[.026,.837,z],b=[end-.033,.835,z*1.14],d=[end,.831,z*1.29]
+   line(a,b,.0126,hide,9);line(b,d,.0107,hide,9);round(end,.822,d[2],.009,.017,hide)
+   for(let j=0;j<4;j++)line([.047+j*.01,.848,z*1.08],[.052+j*.01,.848,z*1.08],.00095,seam)
+  }
+  line([-.039,.837,-.022],[-.009,.841,-.065],.018,hide,10)
+  line([-.01,.841,-.064],[.045,.834,-.091],.013,hide,9)
+  for(let i=-1;i<2;i++)line([-.06,.854,.009+i*.014],[.017,.862,.009+i*.028],.0018,seam)
+  box(-.09,.85,.009,.018,.005,.102,tar);round(-.09,.853,-.015,.009,.004,brass)
+ })
+ floor(prev)
+ }
+
+
+ // KRAKEN-32 · Maura (MK20 / 24) · Sever / FOUR
+ {
+  const savedSeed=seed
+  const braid=[0x159e99,bone,red,bone,0x159e99]
+  function whipping(x,y,z,r,step){
+   for(let i=0;i<5;i++){
+    const u=x+(i-2)*step
+    line([u-step*.51,y,z],[u+step*.51,y,z],r,braid[i],8)
+   }
+  }
+  floor(1)
+  mark('Ubikace · Mauřino poutko a opora')
+  // Stojka j=6, s=+1, dolní hamaka. Volný střed lůžka.
+  orient(4.90,2.832,0,()=>{
+   for(const h of [.31,1.14]){
+    box(.083,h,0,.264,.051,.081,oak)
+    for(let i=-1;i<=1;i++)round(0,h+i*.019,0,.056,.017,rope,8)
+   }
+   // Poutko z dvojité šňůry, utažené nestejnými konci.
+   const loop=[[.153,1.16,0],[.086,1.02,-.025],[.081,.932,-.05],
+    [.104,.882,-.068],[.172,.865,-.078],[.232,.896,-.058],
+    [.253,.984,-.021],[.214,1.09,0],[.168,1.16,0]]
+   for(const s of sides)for(let i=1;i<loop.length;i++){
+    const p=j=>loop[j].map((v,k)=>k===2?v+s*.008:v)
+    line(p(i-1),p(i),.01,s>0?ash:rope,5)
+   }
+   whipping(.161,1.16,0,.044,.017)
+   for(const s of sides)line([.16,1.15,-.035],[.161+s*.034,1.061+s*.021,-.054],.009,rope)
+   // Kožené sedlo s vyvýšenými, prošívanými okraji.
+   box(.162,.34,0,.229,.043,.192,walnut)
+   box(.162,.383,0,.185,.054,.157,blue)
+   for(const s of sides){
+    const u=.162+s*.092
+    line([u,.41,-.085],[u,.41,.085],.034,teal,8)
+    for(let j=-2;j<=2;j++)box(u,.444,j*.031,.018,.004,.006,rope)
+   }
+   // Náhradní korálky navlečené na krátké šňůře.
+   line([0,.69,-.028],[0,.49,-.066],.006,rope)
+   for(let j=0;j<3;j++)round(0,.514+j*.039,-.062+j*.005,.024,.031,braid[j],7)
+   round(0,.493,-.066,.013,.017,oak,6)
+  })
+  floor(2)
+  mark('Maura · ošlapaná příčka')
+  // Desátá příčka kladného boku u předního stěžně, vzorec původního F.
+  const x=9.315,a=10/16,y=4*a,z=(half(x)-.2)*(1-.94*a),w=.61*(1-.79*a)
+  line([x-w-.024,y,z],[x+w+.024,y,z],.038,oak,8)
+  for(const s of sides){
+   whipping(x+s*(w-.036),y,z,.049,.021)
+   const u=x+s*w
+   line([u,-.069+y,z+.086],[u,y+.069,z-.086],.031,walnut,6)
+  }
+  // Vybledlé dřevo a krátké nepravidelné rýhy na nášlapu.
+  box(x-.022,y+.032,z,.31,.015,.051,ash)
+  for(let i=0;i<4;i++){
+   const u=x-.136+i*.041
+   box(u,y+.0405,z+(i%2?.013:-.012),.049+i*.011,.003,.004,pine)
+  }
+  floor(0)
+  seed=savedSeed
+ }
+
+ // Důstojnické truhly
+ {
+  const savedSeed=seed
+  floor(2)
+  mark('Mlha • dvě vůně')
+  orient(-11.11,-1.55,0,()=>{
+   const y=.569
+   // Velvet spice tin, brass ribs and verdigris inset
+   lathe(-.175,y,-.132,[[0,.079],[.014,.089,bronze],[.027,.081,gold],[.154,.081,blue],[.16,.09,bronze],[.18,.088,brass],[.201,.047,teal],[.21,.023,gold]],12)
+   for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,x=-.175+.081*Math.cos(a),z=-.132+.081*Math.sin(a)
+    line([x,.596,z],[x,.722,z],.004,gold)
+   }
+   round(-.175,.779,-.132,.014,.018,brass)
+   lathe(.113,y,-.125,[[0,.081],[.046,.108,0x73764b],[.099,.098,0x626438],[.14,.043,green],[.175,.067,0x879156]],9)
+   arc(.113,.71,-.125,.046,.008,rope)
+   for(let i of [-1,1])line([.15,.709,-.125],[.23,.588,-.125+i*.046],.005,rope)
+   for(let i=0;i<5;i++)box(.074+i*.019,.747,-.12+.022*Math.sin(i),.016,.009,.023,i%2?green:0x485635)
+   lathe(-.18,y,.125,[[0,.035],[.044,.051,walnut],[.086,.046,oak],[.094,.05,bronze],[.099,.036,tar]])
+   line([-.15,.604,.125],[.061,.59,.133],.017,walnut,8)
+   line([.061,.59,.133],[.094,.588,.134],.018,brass)
+   line([.094,.588,.134],[.21,.581,.155],.012,tar)
+  })
+  mark('Adriena • zápisník a povolený uzel')
+  orient(-15.02,2.75,0,()=>{
+   box(-.069,.58,-.058,.436,.022,.308,plum)
+   for(const s of sides){
+    box(-.069+s*.105,.609,-.058,.198,.038,.286,bone)
+    for(let i=0;i<(s<0?8:5);i++){
+     box(-.073+s*.105,.63,-.16+i*.028,.105+.032*Math.sin(i*4),.003,.004,iron)
+     box(-.15+s*.105,.63,-.16+i*.028,.009,.004,.009,i===2?red:oak)
+    }
+   }
+   for(let i=0;i<3;i++)box(-.209+i*.112,.609+i*.006,.112,.021,.004,.069,[teal,plum,gold][i])
+   line([-.069,.625,-.2],[-.069,.625,.085],.006,walnut)
+   const knot=[[.18,-.226],[.245,-.12],[.19,-.029],[.206,.031],[.263,.026],[.267,-.056],[.169,-.126],[.162,-.05],[.241,.105],[.14,.196],[-.075,.212]]
+   knot.forEach(([x,z],i)=>{
+    const y=i===5||i===6?.615:.583
+    lathe(x,y-.014,z,[[0,.003],[.008,.014,rope],[.019,.014,rope],[.028,.004,rope]],7)
+   })
+   for(let i=1;i<knot.length;i++){
+    const p=j=>[knot[j][0],j===5||j===6?.615:.583,knot[j][1]]
+    line(p(i-1),p(i),.014,rope,7)
+   }
+   for(let i=-1;i<=1;i++)line([-.075,.583,.212],[-.12,.574,.212+i*.019],.004,ash)
+  })
+  mark('Jassir • dvě cesty do přístavu')
+  function ink(x,y,z){
+   line([x-.02,y,z+.012],[x+.017,y,z-.013],.0035,plum)
+   line([x+.017,y,z-.013],[x+.004,y,z+.017],.0035,plum)
+   cap(x-.014,y+.001,z-.011,.005,red,6)
+  }
+  ink(-7.65,.801,-3.3)
+  orient(-11.29,1.5,0,()=>{
+   for(const s of sides){
+    const x=s*.133
+    box(x,.574,0,.24,.01,.402,s<0?bone:0xf2ce8b)
+    line([x-.119,.601,-.201],[x+.119,.601,-.201],.032,ash,10)
+    for(let i=0;i<10;i++){
+     const u=x+.046*Math.sin(i*.72)
+     box(u,.581,-.135+i*.028,.069,.004,.028,blue)
+     cap(u+s*.061,.584,-.134+i*.028,.006,plum,6)
+    }
+   }
+   ink(.202,.584,.164)
+   line([-.21,.586,.17],[.039,.586,.158],.007,walnut)
+   line([.039,.586,.158],[.064,.586,.156],.005,bronze)
+  })
+  floor(0)
+  seed=savedSeed
+ }
+
+ // Kormidlo a zápisy hlídek
+ {
+  const priorSeed=seed
+  floor(3)
+  mark('Mlhova opěrka')
+  orient(-15.51,0,0,()=>{
+   // Fixed to aft face of binnacle, outside swept wheel; recessed bowl seat.
+   for(const s of sides){
+    line([s*.09,.717,.118],[s*.213,1.006,.122],.028,walnut,6)
+    box(s*.105,.834,.149,.061,.092,.02,bronze)
+    line([s*.105,.84,.15],[s*.105,.84,.163],.013,brass)
+   }
+   box(.087,1.026,.119,.486,.072,.118,oak)
+   box(.087,1.064,.119,.486,.01,.111,wood)
+   for(const s of sides)box(.087,1.053,.119+s*.056,.488,.018,.009,pine)
+   // Hand-polished patches taper toward the ends
+   for(let i=-3;i<=3;i++){
+    const u=i*.013
+    box(.101+u,1.070,.119+u,.329-.022*i*i,.003,.0132,Math.abs(i)<2?0xe4b77a:0xcf9151)
+   }
+   for(let i=0;i<5;i++)box(.072+i*.029,1.072,.09+i*.014,.041+.011*i,.0015,.002,0xb87b45)
+   // Empty socket, actual concavity, channel open toward the elbow rest
+   box(-.22,1.004,.119,.13,.028,.118,walnut)
+   const p=(j,r,y)=>[-.22+r*Math.cos(j*Math.PI/6),y,.119+r*Math.sin(j*Math.PI/6)]
+   for(let i=0;i<12;i++){
+    const h=j=>j%12===0?1.044:1.074
+    face(p(i,.058,1.018),p(i+1,.058,1.018),p(i+1,.058,h(i+1)),p(i,.058,h(i)),bronze)
+    face(p(i,.058,h(i)),p(i+1,.058,h(i+1)),p(i+1,.048,h(i+1)),p(i,.048,h(i)),gold)
+    face(p(i,.048,h(i)),p(i+1,.048,h(i+1)),p(i+1,.034,1.02),p(i,.034,1.02),oak)
+   }
+   cap(-.22,1.021,.119,.035,tar,12)
+  })
+  floor(2)
+  mark('Noční hlídka a kontrola lan')
+  orient(-11.11,-1.55,0,()=>{
+   // Folded watch slip caught under a strap
+   box(.284,.573,-.025,.078,.007,.275,bone)
+   box(.419,.575,-.025,.058,.011,.275,0xecc17e)
+   box(.418,.583,-.136,.056,.005,.051,ash)
+   for(let i=0;i<6;i++){
+    box(.282,.578,-.119+i*.037,.047,.002,.004,blue)
+    box(.411,.582,-.08+i*.037,.014,.002,.005,i===2?plum:iron)
+   }
+   round(.416,.587,-.132,.018,.005,plum,8)
+   cap(.416,.593,-.132,.008,red,6)
+  })
+  orient(-15.02,2.75,0,()=>{
+   for(let j=0;j<2;j++)for(let i=0;i<5;i++)
+    box(-.21+i*.016+j*.096,.632,.058,.004,.003,.018,plum)
+  })
+  floor(0)
+  seed=priorSeed
+ }
+
+ // Osobní předměty nahrazují opakující se sady karet, lahví a misek.
+ // Souřadnice na víku jsou v metrech, střed mezi kovovými pásy.
+ function hasKeepsake(s,j){return (s<0 ? j!==4 : j!==0&&j!==8&&j!==9)}
+ function stitch(x,y,z,c){
+  for(let n=0;n<6;n++)line([x+.031*n,y,z],[x+.031*n+.02,y+.001,z+.022],.005,c,4)
+ }
+ function shell(x,y,z,s){
+  cap(x,y+.002,z,.104*s,0x317a79,9)
+  for(let n=-3;n<=3;n++){
+   const a=n*.35
+   line([x,y+.018*s,z+.045*s],[x+.077*s*Math.sin(a),y+.036*s,z+.014*s-.083*s*Math.cos(a)],.015*s,n%2?bone:0xe6976e,5)
+  }
+ }
+ function constellation(x,y,z){
+  box(x,y+.006,z,.343,.012,.248,0x17394a)
+  const pts=[[-.135,.069],[-.068,.011],[-.039,.044],[.021,-.078],[.075,-.061],[.129,-.09]]
+  for(let j=0;j<pts.length;j++){
+   const [u,v]=pts[j]
+   if(j)line([x+pts[j-1][0],y+.014,z+pts[j-1][1]],[x+u,y+.014,z+v],.003,ash,3)
+   cap(x+u,y+.019,z+v,j%3?.009:.016,brass,6)
+  }
+ }
+ function personalChest(x,s,j){
+  if(!hasKeepsake(s,j))return false
+  orient(x,s*2.39,s>0?2:0,()=>{
+   const y=.569
+   const pad=(u,v,l,w,c,h=.01)=>box(u,y+h/2,v,l,h,w,c)
+   if(s<0)switch(j){
+    case 0: // Vinnicio — jedna bota čeká na svého majitele.
+     pad(-.094,.019,.218,.44,plum)
+     box(-.09,.612,.04,.143,.066,.302,tar)
+     box(-.09,.664,-.029,.139,.118,.145,0x392020)
+     box(-.09,.719,-.032,.152,.025,.165,bronze)
+     box(-.09,.734,-.032,.125,.01,.139,tar)
+     for(let q=0;q<3;q++)box(-.09,.65,.054+q*.029,.105,.009,.009,ash)
+     round(.16,y,-.09,.073,.047,bronze,9);cap(.16,.619,-.09,.064,tar)
+     break
+    case 1: // Eliška — vzorky uzlů a šev, podle kterého se pozná její vazba knihy.
+     pad(0,0,.49,.307,teal);stitch(-.19,.585,.087,brass)
+     for(let i=0;i<3;i++){
+      const u=i*.143-.15
+      arc(u,.597,-.036,.051,.011,rope,9)
+      line([u-.032,.589,-.119],[u+.027,.615,.064],.011,rope)
+     }
+     break
+    case 2: // Nikodém — rozevřená učebnice, plán žeber a nedotažený uzel.
+     pad(.03,0,.453,.38,bone)
+     for(let i=-3;i<=3;i++)box(.113,.582,.042*i,.139-.008*i*i,.004,.006,blue)
+     box(-.082,.6,-.032,.332,.039,.266,teal)
+     for(const side of sides)box(-.082+side*.075,.632,-.032,.137,.03,.225,0xffdb94)
+     stitch(-.204,.651,.036,brass)
+     for(let i=0;i<4;i++)box(-.155,.651,-.102+i*.03,.074,.004,.006,iron)
+     arc(.117,.602,.1,.047,.01,rope,9)
+     line([.081,.611,.119],[-.087,.654,-.06],.009,rope)
+     break
+    case 3: // Tichá Mirella
+     shell(-.113,y,.018,1.1);shell(.078,y,.097,.72);shell(.131,y,-.074,.89)
+     for(const q of [-1,1])line([q*.21,.573,-.18],[q*.16,.579,.184],.009,rope)
+     break
+    case 5: // Fiametta — složené záplaty, ohnivý steh a naviják.
+     for(let i=0;i<3;i++)box(-.067+i*.021,.58+i*.019,.017,.32,.019,.266,[teal,plum,blue][i])
+     for(const q of sides)for(let k=0;k<3;k++)
+      line([-.031,.635,.066-k*.036],[-.031+q*(.112-.024*k),.635,.029-k*.049],.008,k?clay:gold,4)
+     round(.182,y,-.1,.051,.117,red,8)
+     for(let h of [y,.684])round(.182,h,-.1,.064,.013,ash,8)
+     break
+    case 6: // Šímova destička končí desátým vrypem. Zbytek je prázdný.
+     pad(0,0,.483,.232,oak,.032)
+     for(let i=0;i<10;i++)box(-.208+.026*i,.603,0,.009,.006,.118+(i%3)*.016,bone)
+     break
+    case 7: // Mikloš — víko zajištěné proti náklonu.
+     lathe(0,y,0,[[0,.121],[.219,.17,oak],[.23,.175,iron],[.249,.163,pine]],10)
+     for(const q of sides)line([-.143,.827,q*.08],[.143,.827,-q*.08],.011,rope)
+     round(0,.826,0,.034,.029,brass,6)
+     break
+    case 8: // Jenda — tři malé lebky a volné čtvrté lůžko.
+     for(let k=0;k<4;k++){
+      const u=k%2?.13:-.13,v=k<2?-.12:.12
+      arc(u,.58,v,.09,.013,rope,10)
+      if(k===3)continue
+      lathe(u,.578,v,[[0,.053],[.073,.081,bone],[.11+k*.009,.046,bone]],7)
+      box(u,.607,v+.074,.076,.044,.09,bone)
+      for(const q of sides)box(u+q*.034,.649,v+.062,.032,.035,.025,tar)
+     }
+     break
+    case 9: // Zuzana
+     for(const q of sides){
+      cap(q*.085,y+.004,.08,.066,oak,7)
+      round(q*.111,y,-.102,.058,.099,bone,9)
+      cap(q*.111,.671,-.102,.019,oak,7)
+     }
+     break
+   }
+   else switch(j){
+    case 1: // Lavi — verše u náčrtku proudů.
+     pad(0,0,.45,.32,bone)
+     for(let a=-1;a<=1;a++)for(let n=0;n<9;n++)
+      box(n*.037-.158,.582,a*.033-.051+.027*Math.sin(n*.91),.038,.004,.013,teal)
+     for(let i=0;i<3;i++)box(-.067,.582,.068+i*.024,.216-i*.032,.004,.005,walnut)
+     break
+    case 2: constellation(0,y,0);break // Telmerion
+    case 3: // Pobožňák — složená přenosná podložka.
+     for(let k=0;k<3;k++)box(0,.588+k*.034,0,.434-k*.01,.035,.28, k===1?ash:plum)
+     for(const q of sides)box(q*.15,.622,0,.029,.109,.287,rope)
+     break
+    case 4: // Ulisse — kostěný talisman v misce se solným lemem.
+     lathe(0,y,0,[[0,.093],[.066,.149,teal],[.074,.146,bone],[.062,.129,blue]],11)
+     line([-.073,.65,-.04],[.065,.651,.046],.02,bone)
+     arc(-.074,.652,-.038,.029,.007,brass,7)
+     break
+    case 5: // Nudle — nezaprášené místo po jediné košili.
+     pad(0,0,.418,.334,0xdb9d5d,.005)
+     break
+    case 6: // Mauřin vosk a zbytek šňůrky u opory.
+     round(.112,y,-.066,.083,.045,bronze,10);cap(.112,.616,-.066,.068,0xffcc66,9)
+     for(let n=0;n<7;n++)round(-.18+n*.041,.57,.047+.05*Math.sin(n*.6),.022,.032,[teal,bone,red,bone][n%4],6)
+     break
+    case 7: // Tayla — háček z drátu.
+     line([-.166,.58,.072],[.077,.582,-.044],.009,steel)
+     line([.077,.582,-.044],[.139,.583,.011],.009,steel)
+     line([.139,.583,.011],[.118,.583,.039],.009,steel)
+     break
+   }
+  })
+  return true
+ }
+ // Stopy pravidelného pohybu. Drobné stopy patří k povrchu,
+ // neblokují průchod a nepřidávají světla ani samostatné objekty scény.
+ floor(1);mark('Osobní věci · mezi hlídkami')
+ // Ikytarovo místo u zadní hrany koberce.
+ for(const q of sides){
+  const u=-6.66+q*.17
+  box(u,.009,1.19,.114,.012,.102,0x855133)
+  line([u,.012,1.23],[u+q*.043,.012,1.39],.035,0x865337,5)
+ }
+ // Dvě odřené stopy po židli u čela stolu a vyznačené místo po hrnku.
+ for(const q of sides)box(-13.475+q*.169,.006,-1.785,.021,.009,.54,oak)
+ arc(-13.6,.801,-2.55,.078,.005,oak,10)
+ // Horác brousí u sudů. Odřezek má stejnou barvu jako rukojeť lampy.
+ round(-15.27,.915,2.83,.183,.062,iron,10);cap(-15.27,.98,2.83,.143,steel,10)
+ line([-15.404,.99,2.82],[-15.103,.99,2.85],.013,tar,4)
+ box(-16.12,.949,2.7,.314,.071,.092,ash)
+ for(let n=0;n<6;n++)box(-15.4+.22*Math.sin(n*2),.012,2.312-.034*n,.065,.013,.024,ash)
+ // Gilda a Rudobřich — mosazná váha, stopy v mouce, ochutnávky.
+ orient(13.97,-3.39,0,()=>{
+  round(0,.792,0,.097,.038,walnut)
+  round(0,.83,0,.014,.261,brass)
+  line([0,1.086,-.181],[0,1.069,.181],.012,bronze)
+  for(const q of sides){
+   const z=.136*q,h=.905-.009*q
+   for(const a of sides)line([0,h+.172,z],[a*.079,h,z],.005,bronze,3)
+   round(0,h,z,.089,.012,brass,9)
+   if(q<0)round(0,h+.015,z,.034,.06,iron,7)
+  }
+ })
+ for(let n=0;n<7;n++)cap(13.7+.022*(n%2),.794,-3.55+n*.096,.014,bone,5)
+ // Pár zrnek mouky a myší šlápoty mezi sudy a kuchyní.
+ for(let n=0;n<14;n++){
+  const u=14.44+.065*n,v=-1.52+.045*Math.cos(n*.5)
+  cap(u,.006,v+(n%2)*.053,.019,0xdaa66b,5)
+  cap(u+.021,.006,v+(n%2)*.053,.009,bone,4)
+ }
+ for(let n=0;n<3;n++){
+  round(13.699,.794,2.27+.233*n,.068,.035,oak,9)
+  cap(13.699,.832,2.27+.233*n,.054,[clay,green,gold][n],9)
+ }
+ // Dva strážci mají dvě odlišné nádoby u vstupu do skladu.
+ floor(0);mark('Zásoby · hlídači')
+ for(const q of sides){
+  const v=1.09*q
+  lathe(9.97,0,v,[[0,.121],[.134,.222,q>0?blue:clay],[.149,.222,brass],[.149,.202,walnut]],10)
+  if(q>0)arc(10.16,.129,v,.089,.017,bronze,9)
+  else for(let j=0;j<3;j++)line([10.112,.021,v+j*.026],[10.187,.153,v+j*.026],.009,steel,3)
+ }
+ // Olchovy kalibry pro šipky na truhle ve zbrojnici.
+ floor(2);mark('Předměty důstojníků · kalibry')
+ box(-4.83,.588,-1.48,.61,.038,.303,walnut)
+ for(let n=-1;n<=1;n++){
+  const z=-1.48+.092*n
+  box(-4.83,.61,z,.51,.008,.062,tar)
+  line([-5.064,.626,z],[-4.659,.626,z],.014,steel,6)
+  box(-4.649,.63,z,.032,.031,.061,brass)
+ }
+ // Na přídi zůstává jediná vlhká mušle uložená do pletené smyčky.
+ mark('Příď · Mirellina mušle a kotevní lano')
+ box(22.345,.875,.647,.309,.077,.372,oak)
+ arc(22.3,.926,.65,.14,.014,rope,10)
+ shell(22.3,.917,.65,1.22)
+ for(let i=0;i<4;i++)cap(22.263+i*.031,.917,.514,.009,teal,5)
+ // Opravená podložka u kotevního lana, vedle dva nestejné konce provazu.
+ box(14.98,.022,1.19,.47,.036,.31,0x5e3428)
+ stitch(14.829,.044,1.085,rope)
+ for(const q of sides)line([14.98+q*.19,.043,1.32],[14.98+q*.26,.089,1.746],.016,rope)
+ // Zuzanina improvizovaná bandáž na sloupku a Taylin háček.
+ for(let j=0;j<7;j++)box(7.08,1.06+j*.044,-2.45,.187,.043,.19,j%3?bone:ash)
+ for(let i=0;i<2;i++)box(7.08,1.105+i*.129,-2.349,.118,.023,.013,plum)
+ line([9.49,.46,.06],[9.55,.71,.055],.011,steel)
+ line([9.55,.71,.055],[9.51,.751,.049],.011,steel)
+ line([9.51,.751,.049],[9.483,.716,.042],.011,steel)
+ // Místo, kde se Bažant otáčí. Důlky po holi a otěry pat.
+ for(let j=0;j<6;j++)cap(18.921+.065*Math.cos(j*2.35),.005,-1.31+.092*Math.sin(j),.02,walnut,6)
+ for(let j=0;j<2;j++)box(19.22+j*.14,.005,-1.47+.151*j,.106,.007,.132,0x905738)
+ // Odložené zhášedlo a Ulissův opotřebený sedák na zádi.
+ for(let k=0;k<2;k++)arc(-20.2+k*.045,.552,-1.93,.085,.008,tar,9)
+ lathe(-20.2,.548,-1.93,[[0,.079],[.103,.026,bronze]],8)
+ line([-20.2,.651,-1.93],[-20.38,.592,-1.809],.014,walnut)
+ for(const q of sides)cap(-20.2+.083*q,.549,1.93,.081,0xb2512c,8)
+ // Společné úpravy končí na původní úrovni generátoru.
+ floor(0)
+
  mark('Oplachtění')
  return {can,blocks,levels,edge,log,lights,spans,hatches}
 }
