@@ -135,7 +135,16 @@ function krakenUI(fleet,cam,canvas,enter,exit,refresh,mini){
  ['Sprchy',0,2.14,.55,.49,-1],
  ['Zbrojmistr',0,3.54,1.6,.01,1],
  ['Zvěřinec',0,5.98,-.02,1,.96],
- ['Zásoby vína a rumu',0,9.86,.52,1,-.265]]
+ ['Zásoby vína a rumu',0,9.86,.52,1,-.265],
+ ['Nakládka u jeřábu',2,3.85,3.8,-1,0]]
+ let cargo
+ function updateCargo(dt){
+  const near=on&&selected===1&&i===2&&!cut&&Math.hypot(x,z-3.8)<12
+  if(!near){if(cargo)cargo.stage.visible=false;return}
+  if(!cargo)cargo=erinNakladka(ship)
+  cargo.stage.visible=true
+  cargo.tick(dt,x,z)
+ }
  const dom=document.createElement('section')
  dom.id='kui'
  dom.innerHTML=`<style>
@@ -209,6 +218,7 @@ function krakenUI(fleet,cam,canvas,enter,exit,refresh,mini){
  }
  function show(j,u,v,a,b){
   if(!on){enter();on=true;document.body.classList.add('krakenIn');$('board').hidden=true;$('kpanel').hidden=false}
+  if(selected===1) cargo?.reset()
   i=j;[x,z]=nearest(i,u,v);angle=Math.atan2(b,a);pitch=-.144;held.clear()
   cut=false;K.cut.value=110;$('cut').textContent='Řez palubou';redraw()
  }
@@ -220,6 +230,7 @@ function krakenUI(fleet,cam,canvas,enter,exit,refresh,mini){
   }
   if(i===3)return 'Kormidlo a čluny'
   if(i===2){
+   if(selected===1&&x>=-1&&x<=5.8&&z>2.65)return 'Nakládka u jeřábu'
    if(x< -18.45)return 'Zadní paluba'
    if(x> -2.5)return 'Hlavní paluba'
    if(Math.abs(z)<1)return 'Důstojnická chodba'
@@ -240,6 +251,7 @@ function krakenUI(fleet,cam,canvas,enter,exit,refresh,mini){
  }
  function redraw(){
   if(!on)return
+  updateCargo(0)
   K.update(x,lv[i]+1.6,z,performance.now()/1000)
   if(cut){
    const [left,right]=K.ranges?K.ranges[i]:[[-15.1,19],[-18.1,21.5],[-22.5,22.5],[-18.45,-2.5]][i]
@@ -255,7 +267,9 @@ function krakenUI(fleet,cam,canvas,enter,exit,refresh,mini){
    cam.rotation.y+=ship.rotation.y
   }
   const label=current();if($('ks').textContent!==label||!$('kp').textContent.startsWith(ship.name)){$('ks').textContent=label;$('kp').textContent=ship.name+'  /  '+decks[i]
-  const stock=$('kstock');stock.hidden=!K.catalog?.[label];stock.textContent=K.catalog?.[label]||''
+  const stock=$('kstock')
+  stock.textContent=label==='Nakládka u jeřábu'?'Vejdi do cesty před bednou. Pak couvni a sleduj posádku.':K.catalog?.[label]||''
+  stock.hidden=!stock.textContent
   $('kr').value=rooms.findIndex(r=>r[0]===label)
   $('kh').textContent=cut?'Řez odkrývá vybavení. Kliknutím se vrátíš na palubu.':'WASD · tažením se rozhlédneš · E průchod · F8 výkon · H skrýt'
   }
@@ -272,7 +286,7 @@ function krakenUI(fleet,cam,canvas,enter,exit,refresh,mini){
   show(j,a,b,a>9?-1:1,b>1?-.7:b< -1?.7:.06)
  }
  function leave(restore=true){
-  on=false;cut=false;K.cut.value=110;held.clear();drag=null
+  on=false;if(cargo)cargo.stage.visible=false;cut=false;K.cut.value=110;held.clear();drag=null
   $('kpanel').hidden=true;$('kpanel').style.visibility='';document.body.classList.remove('krakenIn');$('board').hidden=false
   K.update(0,4,0,0);if(restore)exit(selected)
  }
@@ -310,14 +324,15 @@ function krakenUI(fleet,cam,canvas,enter,exit,refresh,mini){
   if(!on||cut)return
   const k=a=>Number(held.has(a)),u=k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown'),v=k('KeyD')-k('KeyA')
   const s=k('ArrowRight')-k('ArrowLeft')
-  if(!u&&!v&&!s)return
+  if(!u&&!v&&!s){if(cargo?.stage.visible){updateCargo(dt);refresh()}return}
   angle+=dt*s*1.76
   let d=dt*(k('ShiftLeft')?3.7:1.69)/Math.max(1,Math.hypot(u,v)),n=Math.ceil(d/.064)
   let a=d*(u*Math.cos(angle)-v*Math.sin(angle))/n,b=d*(u*Math.sin(angle)+v*Math.cos(angle))/n
-  for(let j=0;j<n;j++){if(K.can(i,x+a,z))x+=a;if(K.can(i,x,z+b))z+=b}
+  const free=(u,v)=>K.can(i,u,v)&&(!cargo?.stage.visible||cargo.free(u,v))
+  for(let j=0;j<n;j++){if(free(x+a,z))x+=a;if(free(x,z+b))z+=b;updateCargo(dt/n)}
   redraw()
  }
- return {choose,get selected(){return selected},get on(){return on},tick,show,go,leave,slicer,get rooms(){return rooms},links,use,get state(){return [i,x,z,current(),act?.[1]]},get cut(){return cut},get fov(){return cut?56:76}}
+ return {choose,get loading(){return cargo?.stage.visible?cargo.state:null},get selected(){return selected},get on(){return on},tick,show,go,leave,slicer,get rooms(){return rooms},links,use,get state(){return [i,x,z,current(),act?.[1]]},get cut(){return cut},get fov(){return cut?56:76}}
 }
 // Sectors have independent draw ranges but share vertex buffers across both scenes.
 function divideVessel(src,id){
